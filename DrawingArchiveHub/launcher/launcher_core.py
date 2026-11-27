@@ -40,6 +40,8 @@ DEFAULTS: dict = {
     "dpi": 200,
     "auto_open": True,
     "autostart": False,
+    "archive_dir": "",
+    "auto_check_update": False,
     "source_type": "直链/本地",
     "source_location": "",
     "source_match": "",
@@ -404,6 +406,18 @@ def diagnostic_report(cfg: dict, proc=None) -> Path:
 
 
 # ---------- 数据维护 ----------
+def configured_archive(cfg: dict) -> Path | None:
+    """用户配置的归档目录；只读统计与打开，不参与清空/隔离。"""
+    raw = str(cfg.get("archive_dir") or "").strip()
+    if not raw:
+        return None
+    try:
+        path = Path(raw).expanduser()
+        return path if path.exists() else path
+    except (OSError, ValueError):
+        return None
+
+
 def folder_inventory(cfg: dict) -> list[dict]:
     base = Path(cfg["base_dir"])
     service_data = base / "ocr-service" / "data"
@@ -418,6 +432,9 @@ def folder_inventory(cfg: dict) -> list[dict]:
         ("下载目录", DOWNLOAD_DIR),
         ("隔离区", QUARANTINE_DIR),
     ]
+    custom_archive = configured_archive(cfg)
+    if custom_archive is not None:
+        items.insert(0, ("自定义归档", custom_archive))
     result = []
     for name, path in items:
         count, size = _tree_stats(path)
@@ -553,9 +570,22 @@ def restore_quarantine(manifest_path: Path) -> dict:
     manifest = load_json(manifest_path, {})
     kind = manifest.get("kind")
     base = Path(manifest.get("base") or "")
-    if kind not in ("data_clear", "server_delete") or not base.is_dir():
+    if kind not in ("data_clear", "server_delete", "ocr_delete", "web_delete") or not base.is_dir():
         raise ValueError("隔离清单无效或原项目目录不存在")
-    if kind == "server_delete":
+    if kind == "web_delete":
+        restored = []
+        for record in reversed(manifest.get("records", [])):
+            source = Path(record["quarantined"])
+            target = Path(record["source"])
+            if not source.is_file():
+                raise FileNotFoundError(f"隔离文件缺失：{source}")
+            if target.exists():
+                raise RuntimeError(f"目标已存在，拒绝覆盖：{target}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(source), str(target))
+            restored.append(str(target))
+        return {"kind": kind, "restored": len(restored)}
+    if kind in ("server_delete", "ocr_delete"):
         origin = Path(manifest["origin"])
         quarantined = Path(manifest["quarantined"])
         if origin.exists():
@@ -623,6 +653,297 @@ def restore_backup_zip(zip_path: Path, cfg: dict) -> dict:
         return {"copied": copied, "zip": str(zip_path)}
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+
+
+def delete_ocr(cfg: dict, stop_callback: Callable[[], None] | None = None) -> dict:
+    """删除 OCR：把整个 ocr-service（含 app/runtime/models/wheels/data）移入隔离区。
+
+    与 delete_server 的区别：全部内容都隔离，连项目根 data 也不保留映射；
+    项目根 data 仍保留（它是归档库，不属于 OCR 引擎）。可恢复。
+    """
+    base = Path(cfg["base_dir"])
+    service_dir = base / "ocr-service"
+    if not service_dir.is_dir():
+        raise RuntimeError("OCR 目录不存在，无需删除")
+    if stop_callback:
+        stop_callback()
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    root = QUARANTINE_DIR / f"ocr_{stamp}"
+    root.mkdir(parents=True, exist_ok=False)
+    _assert_within(service_dir, base)
+    files, size = _tree_stats(service_dir)
+    destination = root / "ocr-service"
+    shutil.move(str(service_dir), str(destination))
+    manifest = {
+        "kind": "ocr_delete",
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "base": str(base),
+        "origin": str(service_dir),
+        "quarantined": str(destination),
+        "files": files,
+        "bytes": size,
+    }
+    atomic_write_json(root / "manifest.json", manifest)
+    return {"manifest": str(root / "manifest.json"), "files": files, "bytes": size}
+
+
+def delete_web(cfg: dict, stop_callback: Callable[[], None] | None = None) -> dict:
+    """删除 Web：把服务端首页与根目录独立界面移入隔离区，可恢复；不动 ocr-service 本体。"""
+    base = Path(cfg["base_dir"])
+    paths = [base / "ocr-service" / "界面.html",
+             base.parent / "图纸识别归档中枢-WebUI-V4.html"]
+    existing = [p for p in paths if p.is_file()]
+    if not existing:
+        raise RuntimeError("没有找到可删除的 Web 界面文件")
+    if stop_callback:
+        stop_callback()
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    root = QUARANTINE_DIR / f"web_{stamp}"
+    root.mkdir(parents=True, exist_ok=False)
+    records = []
+    for source in existing:
+        destination = root / source.name
+        shutil.move(str(source), str(destination))
+        records.append({"source": str(source), "quarantined": str(destination),
+                        "bytes": destination.stat().st_size})
+    manifest = {
+        "kind": "web_delete",
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "base": str(base),
+        "records": records,
+    }
+    atomic_write_json(root / "manifest.json", manifest)
+    return {"manifest": str(root / "manifest.json"), "files": len(records)}
+
+
+def align_archive_after_deploy(cfg: dict) -> dict:
+    """部署 Web/OCR 后自动对接归档目录：若未配置则指向 ocr-service/data/archive。"""
+    base = Path(cfg["base_dir"])
+    default = base / "ocr-service" / "data" / "archive"
+    changed = False
+    if not str(cfg.get("archive_dir") or "").strip() and default.is_dir():
+        cfg["archive_dir"] = str(default)
+        changed = True
+    for sub in ("formal", "raw", "review"):
+        (default / sub).mkdir(parents=True, exist_ok=True)
+    if changed:
+        save_config(cfg)
+    return {"archive_dir": str(cfg.get("archive_dir") or default), "changed": changed}
+
+
+# ---------- 本地部署 ----------
+_PY_EMBED_VERSION = "3.11.9"
+_PY_EMBED_NAME = f"python-{_PY_EMBED_VERSION}-embed-amd64.zip"
+_PY_EMBED_URL = f"https://www.python.org/ftp/python/{_PY_EMBED_VERSION}/{_PY_EMBED_NAME}"
+
+
+def _extract_zip(zip_path: Path, dest: Path, *, prefix: str = "") -> int:
+    """安全解压：拒绝绝对路径与 ..，返回文件数。"""
+    import downloader
+
+    with zipfile.ZipFile(zip_path) as archive:
+        if archive.testzip():
+            raise ValueError(f"压缩包损坏：{zip_path.name}")
+        members = []
+        for info in archive.infolist():
+            if info.is_dir():
+                continue
+            pure = info.filename.replace("\\", "/").strip("/")
+            if pure.startswith("/") or ".." in pure.split("/") or ":" in pure.split("/")[0]:
+                raise ValueError(f"压缩包包含非法路径：{info.filename}")
+            if prefix:
+                if not pure.startswith(prefix + "/"):
+                    continue
+                pure = pure[len(prefix) + 1:]
+            if not pure:
+                continue
+            members.append((info, dest / pure))
+    for info, target in members:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(zip_path) as archive:
+            with archive.open(info) as source, target.open("wb") as sink:
+                shutil.copyfileobj(source, sink)
+    return len(members)
+
+
+def _ensure_embedded_python(cfg: dict, on_log: Callable[[str], None],
+                            cancel_event=None) -> Path:
+    """确保 ocr-service/runtime/python/python.exe 存在；缺失则下载官方 embed 包。"""
+    import downloader
+
+    base = Path(cfg["base_dir"])
+    service = base / "ocr-service"
+    runtime = service / "runtime" / "python"
+    py_exe = runtime / "python.exe"
+    if py_exe.is_file():
+        on_log(f"[部署] 运行时已存在：{py_exe}")
+        return py_exe
+    on_log(f"[部署] 下载内嵌 Python {_PY_EMBED_VERSION} ...")
+    result = downloader.download(_PY_EMBED_URL, DOWNLOAD_DIR, filename=_PY_EMBED_NAME,
+                                 cancel_event=cancel_event)
+    on_log(f"[部署] 解压运行时到 {runtime}")
+    runtime.mkdir(parents=True, exist_ok=True)
+    count = _extract_zip(Path(result["path"]), runtime)
+    if not py_exe.is_file():
+        raise RuntimeError(f"解压后未找到 {py_exe.name}（写入 {count} 个文件）")
+    for pth in runtime.glob("python*._pth"):
+        text = pth.read_text(encoding="utf-8", errors="replace")
+        if "#import site" in text:
+            pth.write_text(text.replace("#import site", "import site"), encoding="utf-8")
+    on_log("[部署] 运行时就绪（首次安装依赖可能需 1-3 分钟）")
+    return py_exe
+
+
+def deploy_web(cfg: dict, zip_path: Path, on_log: Callable[[str], None],
+               *, align_archive: bool = False) -> dict:
+    """本地部署 Web：用 zip 中的 界面.html 覆盖服务端首页，并同步根目录单文件。"""
+    base = Path(cfg["base_dir"])
+    service = base / "ocr-service"
+    served = service / "界面.html"
+    standalone = base.parent / "图纸识别归档中枢-WebUI-V4.html"
+    if not service.is_dir():
+        raise RuntimeError("ocr-service 不存在：请先部署 OCR 或恢复服务器")
+    name = ""
+    with zipfile.ZipFile(zip_path) as archive:
+        candidates = [n for n in archive.namelist()
+                      if not n.endswith("/") and Path(n).name in ("界面.html", "WebUI-V4.html")]
+        if not candidates:
+            raise ValueError("压缩包内未找到 界面.html 或 WebUI-V4.html")
+        name = sorted(candidates, key=lambda n: (Path(n).name != "界面.html", len(n)))[0]
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    backup = BACKUP_DIR / f"webui_before_{stamp}.html"
+    if served.is_file():
+        shutil.copy2(served, backup)
+        on_log(f"[部署] 原界面已备份：{backup.name}")
+    with zipfile.ZipFile(zip_path) as archive:
+        raw = archive.read(name)
+    served.write_bytes(raw)
+    copied = [str(served)]
+    on_log(f"[部署] 已覆盖服务端首页：{served}")
+    if standalone.parent.is_dir():
+        try:
+            standalone.write_bytes(raw)
+            copied.append(str(standalone))
+            on_log(f"[部署] 已同步独立界面：{standalone.name}")
+        except OSError as exc:
+            on_log(f"[部署] 独立界面同步跳过：{exc}")
+    result = {"copied": copied, "backup": str(backup) if backup.exists() else "", "version": web_ui_version(served)}
+    if align_archive:
+        result["archive"] = align_archive_after_deploy(cfg)
+        on_log(f"[部署] 归档目录已对接：{result['archive']['archive_dir']}")
+    return result
+
+
+def deploy_ocr_resources(cfg: dict, zip_path: Path, target: str,
+                         on_log: Callable[[str], None], *, align_archive: bool = False) -> dict:
+    """部署 OCR 资源：wheels / models / runtime。target ∈ {wheels, models, runtime}。"""
+    if target not in ("wheels", "models", "runtime"):
+        raise ValueError("部署目标无效")
+    base = Path(cfg["base_dir"])
+    service = base / "ocr-service"
+    if not service.is_dir():
+        raise RuntimeError("ocr-service 不存在：请先恢复服务器")
+    dest = service / target
+    backup = BACKUP_DIR / f"ocr_{target}_before_{time.strftime('%Y%m%d_%H%M%S')}"
+    if dest.is_dir():
+        shutil.copytree(dest, backup, dirs_exist_ok=True)
+        on_log(f"[部署] 原 {target} 已备份：{backup.name}")
+    dest.mkdir(parents=True, exist_ok=True)
+    count = _extract_zip(zip_path, dest)
+    on_log(f"[部署] {target} 已更新：{count} 个文件")
+    result = {"target": target, "files": count, "dest": str(dest),
+              "backup": str(backup) if backup.exists() else ""}
+    if align_archive:
+        result["archive"] = align_archive_after_deploy(cfg)
+        on_log(f"[部署] 归档目录已对接：{result['archive']['archive_dir']}")
+    return result
+
+
+def deploy_ocr_all(cfg: dict, *, source=None, wheels_zip: Path | None = None,
+                   models_zip: Path | None = None, on_log: Callable[[str], None] = print,
+                   cancel_event=None, align_archive: bool = False) -> dict:
+    """一键部署 OCR：运行时 → wheels → models → 离线安装依赖 → 环境复检。
+
+    本地 zip 优先；未提供时从已配置的更新源拉取（GitHub tag 需在 UI 指定）。
+    """
+    import downloader
+
+    base = Path(cfg["base_dir"])
+    service = base / "ocr-service"
+    if not service.is_dir():
+        raise RuntimeError("ocr-service 不存在：请先恢复服务器")
+    runtime = service / "runtime" / "python" / "python.exe"
+    if not runtime.is_file():
+        runtime = _ensure_embedded_python(cfg, on_log, cancel_event)
+
+    def obtain(provided: Path | None, filename: str) -> Path:
+        if provided is not None:
+            return provided
+        if source is None:
+            raise ValueError(f"缺少 {filename}，请先在「下载与更新」配置更新源或选择本地包")
+        info = source.latest()
+        on_log(f"[部署] 下载 {filename} ...")
+        result = downloader.download(info.url, DOWNLOAD_DIR, filename=filename,
+                                     expected_sha256=info.sha256,
+                                     extra_headers=info.headers or None,
+                                     cancel_event=cancel_event)
+        return Path(result["path"])
+
+    wheels = obtain(wheels_zip, "ocr-wheels.zip")
+    models = obtain(models_zip, "ocr-models.zip")
+    deploy_ocr_resources(cfg, wheels, "wheels", on_log)
+    deploy_ocr_resources(cfg, models, "models", on_log)
+
+    wheel_dir = service / "wheels"
+    requirements = service / "requirements-all.txt"
+    if not requirements.is_file():
+        raise FileNotFoundError(str(requirements))
+    on_log("[部署] 离线安装依赖（paddlepaddle / paddleocr，约 340MB，1-3 分钟）...")
+    cmd = [str(runtime), "-m", "pip", "install", "--no-index",
+           "--find-links", str(wheel_dir), "-r", str(requirements)]
+    result = subprocess.run(cmd, cwd=str(service), capture_output=True, text=True,
+                            timeout=1800)
+    if result.returncode != 0:
+        tail = (result.stderr or result.stdout or "").strip().splitlines()[-8:]
+        raise RuntimeError("pip 离线安装失败：" + " | ".join(tail))
+    checks = environment_checks(cfg)
+    failed = [c["name"] for c in checks if not c["ok"]]
+    on_log(f"[部署] 完成；环境复检 {len(checks) - len(failed)}/{len(checks)} 项通过")
+    result = {"checks": checks, "failed": failed, "runtime": str(runtime)}
+    if align_archive:
+        result["archive"] = align_archive_after_deploy(cfg)
+        on_log(f"[部署] 归档目录已对接：{result['archive']['archive_dir']}")
+    return result
+
+
+def auto_check_update(cfg: dict, secrets: dict) -> dict:
+    """后台自动检测更新（仅 GitHub/WebDAV 源）。返回 {status, version, detail}。"""
+    kind = str(cfg.get("source_type") or "")
+    if kind not in ("GitHub Releases", "WebDAV"):
+        return {"status": "skip", "detail": "未配置在线更新源"}
+    try:
+        import update_sources
+
+        location = str(cfg.get("source_location") or "").strip()
+        match = str(cfg.get("source_match") or "").strip()
+        tag = str(cfg.get("source_tag") or "").strip()
+        if kind == "GitHub Releases":
+            owner, _, repo = location.partition("/")
+            source = update_sources.GitHubSource(
+                owner, repo,
+                token=str(secrets.get("github_token") or ""),
+                asset_pattern=match or r"\.zip$", tag=tag)
+        else:
+            source = update_sources.WebDAVSource(
+                location, username=str(secrets.get("webdav_user") or ""),
+                password=str(secrets.get("webdav_password") or ""),
+                manifest_name=match or "manifest.json")
+        info = source.latest()
+        return {"status": "found", "version": info.version, "name": info.name,
+                "detail": f"发现 {info.version or '新版本'} · {info.name}",
+                "source": info.source}
+    except Exception as exc:
+        return {"status": "error", "detail": f"{type(exc).__name__}: {exc}"}
 
 
 # ---------- OCR 管理 ----------

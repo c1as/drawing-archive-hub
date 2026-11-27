@@ -48,12 +48,10 @@ jobs:
 
       - name: Package update zip + manifest.json
         # 启动器 apply_update() 只接受 zip；解压后覆盖到项目根，PROTECTED 保护 data/runtime/models/wheels
-        run: >-
-          python scripts/make_update_package.py
-          --out release_out --zip launcher.zip
-          --version "${{ github.ref_name }}"
-          --notes "启动器 exe（CI 构建），下载后在启动器内点『应用更新』"
-          --src DrawingArchiveHub/launcher/dist/DrawingArchiveHubLauncher.exe launcher/DrawingArchiveHubLauncher.exe
+        # 版本号统一从 launcher/launcher_version.py 读取，避免 UI 显示与更新清单不一致
+        run: |
+          $ver = python -c "import runpy; print(runpy.run_path('DrawingArchiveHub/launcher/launcher_version.py')['__version__'])"
+          python scripts/make_update_package.py --out release_out --zip launcher.zip --version "v$ver" --notes "启动器 exe（CI 构建），下载后在启动器内点『应用更新』" --src DrawingArchiveHub/launcher/dist/DrawingArchiveHubLauncher.exe launcher/DrawingArchiveHubLauncher.exe
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2

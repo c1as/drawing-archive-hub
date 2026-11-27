@@ -32,6 +32,12 @@ DrawingArchiveHub/launcher/_exe_smoke.txt
 DrawingArchiveHub/launcher/_port_test_service.log
 DrawingArchiveHub/launcher/launcher_runtime.json
 DrawingArchiveHub/launcher/service*.log
+# 本机配置/凭据与运行时备份、UI 验收截图，不入库不发布
+DrawingArchiveHub/launcher/launcher_config.json
+DrawingArchiveHub/launcher/launcher_secrets.json
+DrawingArchiveHub/launcher/backups/
+DrawingArchiveHub/launcher/assets/*-check.png
+DrawingArchiveHub/launcher/assets/*-crop.png
 
 # ===== 运行数据 / 日志 =====
 DrawingArchiveHub/data/*

@@ -19,6 +19,7 @@ from tkinter import ttk, messagebox, filedialog
 import downloader
 import update_sources
 import launcher_core as core
+from launcher_version import __version__ as LAUNCHER_VERSION
 from ui_widgets import RoundedFrame, RoundedButton, round_rect
 
 APP_DIR = core.APP_DIR
@@ -134,6 +135,8 @@ class LauncherApp(tk.Tk):
             self.emit("提示：托盘组件不可用，窗口功能正常。")
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.after(200, self.poll)
+        if bool(self.cfg.get("auto_check_update", False)):
+            self.after(1200, self.auto_update_check)
 
     # ---------- 变量 ----------
     def _init_vars(self) -> None:
@@ -148,6 +151,8 @@ class LauncherApp(tk.Tk):
         self.dpi_var = tk.StringVar(value=str(cfg.get("dpi", 200)))
         self.auto_var = tk.BooleanVar(value=bool(cfg.get("auto_open", True)))
         self.autostart_var = tk.BooleanVar(value=bool(cfg.get("autostart", False)) or core.is_autostart())
+        self.archive_dir_var = tk.StringVar(value=str(cfg.get("archive_dir", "")))
+        self.auto_check_var = tk.BooleanVar(value=bool(cfg.get("auto_check_update", False)))
         self.source_var = tk.StringVar(value=str(cfg.get("source_type", "直链/本地")))
         self.source_location_var = tk.StringVar(value=str(cfg.get("source_location", "")))
         self.source_match_var = tk.StringVar(value=str(cfg.get("source_match", "")))
@@ -311,7 +316,7 @@ class LauncherApp(tk.Tk):
 
         foot = tk.Frame(side, bg=SURFACE)
         foot.pack(side="bottom", fill="x", padx=14, pady=16)
-        tk.Label(foot, text="v4.0 · 数据保存在本机", bg=SURFACE, fg=FAINT,
+        tk.Label(foot, text=f"v{LAUNCHER_VERSION} · 数据保存在本机", bg=SURFACE, fg=FAINT,
                  font=FONT_SMALL, anchor="w").pack(fill="x")
 
         main = tk.Frame(shell, bg=BG)
@@ -362,11 +367,19 @@ class LauncherApp(tk.Tk):
         self.after(150, self._fit_rounded)
 
     def _fit_rounded(self) -> None:
-        for frame in self._rounded_frames:
-            try:
-                frame.fit()
-            except tk.TclError:
-                pass
+        # 内层先撑开、外层后撑开；多轮保证外层能感知内层增长。
+        # 若按创建顺序（外层先）fit，外层会把未撑开的内层高度固定，导致内容被裁切。
+        for _ in range(2):
+            for frame in reversed(self._rounded_frames):
+                try:
+                    frame.fit()
+                except tk.TclError:
+                    pass
+            for frame in self._rounded_frames:
+                try:
+                    frame.fit()
+                except tk.TclError:
+                    pass
 
     def show_page(self, key: str) -> None:
         if key not in self.pages:
@@ -393,6 +406,7 @@ class LauncherApp(tk.Tk):
             self.refresh_backups()
         elif key == "ocr":
             self.refresh_ocr()
+        self.after(30, self._fit_rounded)
 
     # ---------- 页面：总览 ----------
     def _build_overview(self) -> None:
@@ -500,7 +514,11 @@ class LauncherApp(tk.Tk):
         ttk.Combobox(row, textvariable=self.source_var,
                      values=["直链/本地", "GitHub Releases", "WebDAV"], width=18,
                      state="readonly").pack(side="left")
-        self._button(row, "检查更新", self.check_update, "primary").pack(side="left", padx=(10, 0))
+        self._button(row, "保存更新源", self.save_source_config, "ghost").pack(side="left", padx=(10, 0))
+        self._button(row, "检查更新", self.check_update, "primary").pack(side="left", padx=(6, 0))
+        tk.Checkbutton(row, text="自动检测", variable=self.auto_check_var,
+                       bg=SURFACE, fg=INK2, font=FONT_SMALL, activebackground=SURFACE,
+                       selectcolor=SURFACE).pack(side="left", padx=(10, 0))
         tk.Label(row, textvariable=self.update_info_var, bg=SURFACE, fg=MUTED,
                  font=FONT_SMALL).pack(side="left", padx=(12, 0))
         self._field(body1, "仓库/地址", self.source_location_var, 56)
@@ -511,6 +529,8 @@ class LauncherApp(tk.Tk):
         tk.Label(body1, text="GitHub 仓库填 owner/repo；WebDAV 填目录 URL。凭据仅存本机 launcher_secrets.json。",
                  bg=SURFACE, fg=FAINT, font=FONT_SMALL, wraplength=760,
                  justify="left").pack(anchor="w", pady=(6, 0))
+        self._button(body1, "在线一键部署 OCR（下载运行时+资源+安装+复检）",
+                     self.online_deploy_ocr, "primary").pack(anchor="w", pady=(8, 0))
 
         card2, body2 = self._card(page, "下载与校验", "断点续传 · SHA256 · 应用前自动备份")
         card2.pack(fill="x", pady=(12, 0))
@@ -530,6 +550,16 @@ class LauncherApp(tk.Tk):
         self.progress_download.pack(side="left")
         tk.Label(pb, textvariable=self.dl_status_var, bg=SURFACE, fg=MUTED,
                  font=FONT_SMALL).pack(side="left", padx=(12, 0))
+
+        card_deploy, body_deploy = self._card(page, "本地部署", "用本地 zip 部署 Web / OCR；覆盖前自动备份")
+        card_deploy.pack(fill="x", pady=(12, 0))
+        row_deploy = tk.Frame(body_deploy, bg=SURFACE)
+        row_deploy.pack(fill="x", pady=4)
+        self._button(row_deploy, "部署 Web（界面.html）", self.deploy_web_flow, "primary").pack(side="left")
+        self._button(row_deploy, "部署 OCR 资源", self.deploy_ocr_flow, "ghost").pack(side="left", padx=(8, 0))
+        tk.Label(body_deploy, text="OCR 资源目标：wheels / models / runtime；在线一键部署请使用上方「更新源」区按钮。部署后自动对接归档目录。",
+                 bg=SURFACE, fg=FAINT, font=FONT_SMALL, wraplength=760,
+                 justify="left").pack(anchor="w", pady=(4, 0))
 
         card3, body3 = self._card(page, "更新备份", "应用更新前自动生成；可回滚程序文件")
         card3.pack(fill="both", expand=True, pady=(12, 0))
@@ -553,6 +583,11 @@ class LauncherApp(tk.Tk):
         bar1.pack(fill="x", pady=(8, 0))
         self._button(bar1, "刷新", self.refresh_inventory, "ghost").pack(side="left")
         self._button(bar1, "打开选中目录", self.open_selected_inventory, "ghost").pack(side="left", padx=(8, 0))
+        self._button(bar1, "选择归档目录", self.choose_archive_dir, "ghost").pack(side="left", padx=(8, 0))
+        self._button(bar1, "清除配置", self.clear_archive_dir, "ghost").pack(side="left", padx=(8, 0))
+        tk.Label(body1, textvariable=self.archive_dir_var, bg=SURFACE, fg=FAINT,
+                 font=FONT_SMALL, anchor="w", wraplength=820,
+                 justify="left").pack(fill="x", pady=(4, 0))
 
         lower = tk.Frame(page, bg=BG)
         lower.pack(fill="both", expand=True, pady=(12, 0))
@@ -567,7 +602,7 @@ class LauncherApp(tk.Tk):
         self._button(body2, "从备份包恢复", self.restore_backup_dialog, "ghost").pack(side="left", padx=(8, 0))
         self._button(body2, "打开备份目录", self.open_backups, "ghost").pack(side="left", padx=(8, 0))
 
-        card3, body3 = self._card(right, "隔离区", "删除服务器 / 清空数据都可从这里恢复")
+        card3, body3 = self._card(right, "隔离区", "删除 OCR / 删除 Web / 清空数据都可从这里恢复")
         card3.pack(fill="both", expand=True)
         self.quarantine_tree = self._tree(body3, [("kind", "类型", 100), ("folder", "隔离批次", 170),
                                                   ("created", "时间", 160)], 6)
@@ -579,20 +614,30 @@ class LauncherApp(tk.Tk):
         card4, body4 = self._card(left, "危险操作", "需要二次验证；执行前强制停止服务")
         card4.set_outline("#fecaca")
         card4.pack(fill="x", pady=(12, 0))
-        for title, desc, command in (
-            ("删除服务器", "把 ocr-service 整体移入隔离区；项目根 data 保留。可恢复。", self.delete_server_flow),
-            ("清空数据", "把业务数据库、参考库、归档移入隔离区；流程配置保留。可恢复。", self.clear_data_flow),
-        ):
-            row = RoundedFrame(body4, radius=10, fill=DANGER_WEAK, outline="",
-                               shadow=False, pad=8)
+        danger_grid = tk.Frame(body4, bg=SURFACE)
+        danger_grid.pack(fill="x")
+        danger_grid.columnconfigure(0, weight=1)
+        danger_grid.columnconfigure(1, weight=1)
+        for idx, (title, desc, command) in enumerate((
+            ("删除 OCR", "停服并隔离整个 ocr-service（运行时/模型/wheels/数据），可恢复。", self.delete_ocr_flow),
+            ("删除 Web", "隔离界面.html 与 WebUI-V4.html，不动引擎与数据。", self.delete_web_flow),
+            ("清空数据", "隔离业务库、参考库与归档；流程配置保留。", self.clear_data_flow),
+            ("恢复最近项", "从最近隔离清单恢复 OCR / Web / 数据。", self.restore_latest_flow),
+        )):
+            row = RoundedFrame(danger_grid, radius=10, fill=DANGER_WEAK, outline="",
+                               shadow=False, pad=6)
             self._rounded_frames.append(row)
-            row.pack(fill="x", pady=(0, 8))
-            tk.Label(row.content, text=title, font=FONT_BOLD, bg=DANGER_WEAK,
-                     fg=DANGER, anchor="w").pack(fill="x", pady=(2, 0))
+            col = idx % 2
+            row.grid(row=idx // 2, column=col, sticky="nsew",
+                     padx=(0, 6) if col == 0 else (6, 0), pady=(0, 6))
+            head = tk.Frame(row.content, bg=DANGER_WEAK)
+            head.pack(fill="x")
+            tk.Label(head, text=title, font=FONT_SMALL, bg=DANGER_WEAK,
+                     fg=DANGER, anchor="w").pack(side="left")
+            self._button(head, title, command, "danger").pack(side="right")
             tk.Label(row.content, text=desc, font=FONT_SMALL, bg=DANGER_WEAK,
-                     fg=INK2, anchor="w", wraplength=380,
+                     fg=INK2, anchor="w", wraplength=170,
                      justify="left").pack(fill="x")
-            self._button(row.content, title, command, "danger").pack(anchor="w", pady=(6, 2))
 
     # ---------- 页面：OCR ----------
     def _build_ocr(self) -> None:
@@ -681,7 +726,10 @@ class LauncherApp(tk.Tk):
         tk.Checkbutton(body1, text="开机自动启动控制台", variable=self.autostart_var,
                        bg=SURFACE, fg=INK2, font=FONT_SMALL, activebackground=SURFACE,
                        selectcolor=SURFACE).pack(anchor="w")
-        self._button(body1, "应用自启设置", self.apply_autostart, "primary").pack(anchor="w", pady=(6, 0))
+        tk.Checkbutton(body1, text="启动时自动检测更新（需配置在线更新源）", variable=self.auto_check_var,
+                       bg=SURFACE, fg=INK2, font=FONT_SMALL, activebackground=SURFACE,
+                       selectcolor=SURFACE).pack(anchor="w")
+        self._button(body1, "保存设置并应用自启", self.apply_settings, "primary").pack(anchor="w", pady=(6, 0))
         self._button(body1, "打开配置目录", lambda: core.open_path(APP_DIR), "ghost").pack(anchor="w", pady=(4, 0))
         self._button(body1, "保存当前配置", self.save_config, "ghost").pack(anchor="w", pady=(4, 0))
 
@@ -713,10 +761,8 @@ class LauncherApp(tk.Tk):
         card3.set_outline("#fecaca")
         card3.pack(fill="x")
         rows = [
-            ("删除服务器", "停服并隔离 ocr-service；项目 data 保留", self.delete_server_flow),
-            ("恢复服务器", "从最近隔离清单恢复 ocr-service", self.restore_server_flow),
-            ("清空数据", "隔离业务库、参考库与归档；流程配置保留", self.clear_data_flow),
-            ("恢复数据", "从最近隔离清单恢复业务数据", self.restore_data_flow),
+            ("前往数据管理", "删除 OCR / 删除 Web / 清空数据及恢复，统一在「数据管理」页操作",
+             self.goto_data_page),
         ]
         for title, desc, command in rows:
             row = RoundedFrame(body3, radius=10, fill=DANGER_WEAK, outline="",
@@ -725,11 +771,12 @@ class LauncherApp(tk.Tk):
             row.pack(fill="x", pady=(0, 4))
             head = tk.Frame(row.content, bg=DANGER_WEAK)
             head.pack(fill="x")
+            soft = "恢复" in title or "前往" in title
             tk.Label(head, text=title, font=FONT_SMALL, bg=DANGER_WEAK,
-                     fg=DANGER if "恢复" not in title else BRAND_DARK,
+                     fg=BRAND_DARK if soft else DANGER,
                      anchor="w").pack(side="left")
             self._button(head, title, command,
-                         "danger" if "恢复" not in title else "soft").pack(side="right")
+                         "soft" if soft else "danger").pack(side="right")
             tk.Label(row.content, text=desc, font=FONT_SMALL, bg=DANGER_WEAK,
                      fg=INK2, wraplength=360, justify="left",
                      anchor="w").pack(fill="x")
@@ -737,7 +784,7 @@ class LauncherApp(tk.Tk):
         card4, body4 = self._card(right, "关于", "")
         card4.pack(fill="x", pady=(12, 0))
         tk.Label(body4, text=(
-            "图纸识别归档中枢 Windows 控制台 v4.0\n"
+            f"图纸识别归档中枢 Windows 控制台 v{LAUNCHER_VERSION}\n"
             f"项目目录：{self.cfg.get('base_dir')}\n"
             f"启动器目录：{APP_DIR}\n"
             "技术栈：Python 3.12 + tkinter + PyInstaller"
@@ -857,6 +904,8 @@ class LauncherApp(tk.Tk):
             "engine": self.engine_var.get().strip() or "paddle",
             "dpi": self.dpi_var.get().strip(),
             "auto_open": bool(self.auto_var.get()),
+            "archive_dir": self.archive_dir_var.get().strip(),
+            "auto_check_update": bool(self.auto_check_var.get()),
             "source_type": self.source_var.get().strip(),
             "source_location": self.source_location_var.get().strip(),
             "source_match": self.source_match_var.get().strip(),
@@ -876,14 +925,16 @@ class LauncherApp(tk.Tk):
         except ValueError as exc:
             messagebox.showwarning("配置无效", str(exc))
 
-    def apply_autostart(self) -> None:
+    def apply_settings(self) -> None:
+        self.save_config()
         try:
             core.set_autostart(bool(self.autostart_var.get()))
-            self.cfg["autostart"] = bool(self.autostart_var.get())
-            core.save_config(self.cfg)
             self.emit(f"[自启] 已{'开启' if self.autostart_var.get() else '关闭'}")
         except Exception as exc:
             messagebox.showerror("自启设置失败", str(exc))
+
+    def apply_autostart(self) -> None:
+        self.apply_settings()
 
     def start(self) -> None:
         self.cfg = self.collect_config()
@@ -947,6 +998,138 @@ class LauncherApp(tk.Tk):
             self.emit(f"[诊断] 报告已生成：{path}")
         except Exception as exc:
             messagebox.showerror("诊断失败", str(exc))
+
+    # ---------- 部署 ----------
+    def goto_data_page(self) -> None:
+        self.show_page("data")
+
+    def save_source_config(self) -> None:
+        self.save_config()
+        self._auto_update_done = False
+        self.emit("[配置] 更新源已保存；自动检测将在下次启动时生效。")
+
+    def choose_archive_dir(self) -> None:
+        path = filedialog.askdirectory(title="选择归档目录（只读统计/打开）")
+        if not path:
+            return
+        self.archive_dir_var.set(path)
+        self.save_config()
+        self.refresh_inventory()
+        self.emit(f"[配置] 归档目录：{path}")
+
+    def clear_archive_dir(self) -> None:
+        self.archive_dir_var.set("")
+        self.save_config()
+        self.refresh_inventory()
+        self.emit("[配置] 已清除自定义归档目录，恢复默认统计")
+
+    def deploy_web_flow(self) -> None:
+        initial = str(core.DOWNLOAD_DIR if core.DOWNLOAD_DIR.is_dir() else APP_DIR)
+        path = filedialog.askopenfilename(title="选择 Web 部署包 (.zip)", initialdir=initial,
+                                          filetypes=[("ZIP 包", "*.zip")])
+        if path:
+            self.run_async(lambda: self._deploy_web_worker(Path(path)))
+
+    def _deploy_web_worker(self, zip_path: Path) -> None:
+        try:
+            result = core.deploy_web(self.cfg, zip_path, self.emit, align_archive=True)
+            self.emit(f"[部署] Web 完成：V{result['version']} · {len(result['copied'])} 个文件")
+            self.after(0, lambda: (self._sync_archive_var(), self.refresh_inventory(), self.refresh_stats()))
+        except Exception as exc:
+            self.emit(f"[部署] Web 失败：{type(exc).__name__}: {exc}")
+
+    def deploy_ocr_flow(self) -> None:
+        dialog = tk.Toplevel(self)
+        dialog.title("部署 OCR 资源")
+        dialog.configure(bg=SURFACE)
+        dialog.geometry("460x230")
+        dialog.transient(self)
+        tk.Label(dialog, text="选择资源类型与本地 zip（不填则一键部署时从更新源拉取）",
+                 bg=SURFACE, fg=INK, font=FONT_BOLD, wraplength=400,
+                 justify="left").pack(padx=20, pady=(18, 8), anchor="w")
+        target = tk.StringVar(value="wheels")
+        row = tk.Frame(dialog, bg=SURFACE)
+        row.pack(padx=20, anchor="w")
+        ttk.Combobox(row, textvariable=target, values=["wheels", "models", "runtime"],
+                     width=14, state="readonly").pack(side="left")
+        path_var = tk.StringVar(value="")
+        tk.Entry(row, textvariable=path_var, width=30, font=FONT_SMALL).pack(side="left", padx=(8, 0))
+
+        def choose():
+            path = filedialog.askopenfilename(title="选择资源包 (.zip)",
+                                              filetypes=[("ZIP 包", "*.zip")])
+            if path:
+                path_var.set(path)
+
+        bar = tk.Frame(dialog, bg=SURFACE)
+        bar.pack(padx=20, pady=(10, 0), anchor="w")
+        RoundedButton(bar, "选择文件", choose, kind="ghost").pack(side="left")
+        RoundedButton(bar, "取消", dialog.destroy, kind="ghost").pack(side="left", padx=(8, 0))
+
+        def confirm():
+            if not path_var.get().strip():
+                messagebox.showwarning("未选择文件", "请选择本地 zip。", parent=dialog)
+                return
+            dialog.destroy()
+            chosen, value = target.get(), path_var.get().strip()
+            self.run_async(lambda: self._deploy_ocr_worker(chosen, Path(value)))
+
+        RoundedButton(bar, "开始部署", confirm, kind="primary").pack(side="left", padx=(8, 0))
+
+    def _deploy_ocr_worker(self, target: str, zip_path: Path) -> None:
+        try:
+            result = core.deploy_ocr_resources(self.cfg, zip_path, target, self.emit, align_archive=True)
+            self.emit(f"[部署] {target} 完成：{result['files']} 个文件 → {result['dest']}")
+            self.after(0, lambda: (self._sync_archive_var(), self.refresh_inventory(), self.refresh_stats()))
+        except Exception as exc:
+            self.emit(f"[部署] {target} 失败：{type(exc).__name__}: {exc}")
+
+    def _sync_archive_var(self) -> None:
+        self.archive_dir_var.set(str(self.cfg.get("archive_dir") or ""))
+
+    def online_deploy_ocr(self) -> None:
+        """在线一键部署：使用当前更新源拉取 wheels/models，缺运行时自动下载。"""
+        try:
+            source = self.build_source()
+        except ValueError as exc:
+            messagebox.showwarning("更新源配置无效", str(exc))
+            return
+        if source is None:
+            messagebox.showinfo("需要在线更新源", "请先在「更新源」配置 GitHub Releases 或 WebDAV。")
+            return
+        self.save_config()
+        self.save_secrets()
+        self.emit(f"[部署] 在线一键部署开始（来源：{source.source}）")
+        self.run_async(lambda: self._deploy_ocr_all_worker(source))
+
+    def _deploy_ocr_all_worker(self, source) -> None:
+        try:
+            result = core.deploy_ocr_all(
+                self.cfg, source=source, on_log=self.emit,
+                cancel_event=self.cancel_event, align_archive=True)
+            failed = result["failed"]
+            if failed:
+                self.emit(f"[部署] 以下检查未通过：{', '.join(failed)}")
+            else:
+                self.emit("[部署] 全部环境检查通过。")
+            self.after(0, lambda: (self._sync_archive_var(), self.refresh_inventory(), self.refresh_stats()))
+        except Exception as exc:
+            self.emit(f"[部署] 在线一键部署失败：{type(exc).__name__}: {exc}")
+
+    def auto_update_check(self) -> None:
+        if getattr(self, "_auto_update_done", False):
+            return
+        self._auto_update_done = True
+        self.run_async(self._auto_update_worker)
+
+    def _auto_update_worker(self) -> None:
+        result = core.auto_check_update(self.cfg, self.secrets)
+        if result["status"] != "found":
+            self.emit(f"[自动更新] {result['detail']}")
+            return
+        detail = result["detail"]
+        self.after(0, lambda: self.update_info_var.set(detail + " · 自动检测"))
+        self.emit(f"[自动更新] {detail}；请到「下载与更新」确认后下载。")
 
     # ---------- 更新 ----------
     def save_secrets(self) -> None:
@@ -1147,7 +1330,9 @@ class LauncherApp(tk.Tk):
         for item in tree.get_children():
             tree.delete(item)
         for item in core.list_quarantine():
-            label = "删除服务器" if item.get("kind") == "server_delete" else "清空数据"
+            label = {"server_delete": "删除服务器", "ocr_delete": "删除 OCR",
+                     "web_delete": "删除 Web", "data_clear": "清空数据"}.get(
+                         item.get("kind"), item.get("kind", "未知"))
             tree.insert("", "end", iid=item["manifest_path"],
                         values=(label, item.get("folder", "-"), item.get("created_at", "-")))
 
@@ -1223,21 +1408,43 @@ class LauncherApp(tk.Tk):
         except Exception as exc:
             self.emit(f"[危险操作] 清空数据失败：{type(exc).__name__}: {exc}")
 
-    def delete_server_flow(self) -> None:
-        message = ("将停止服务，并把整个 ocr-service 目录移入隔离区；\n"
-                   "项目根 data/ 与启动器配置保留。\n"
+    def delete_ocr_flow(self) -> None:
+        message = ("将停止服务，并把整个 ocr-service（含运行时、模型、wheels、数据）\n"
+                   "移入隔离区；项目根 data/ 与启动器配置保留。\n"
                    "服务将无法启动，直到从隔离区恢复。不会直接物理删除。")
-        if self.confirm_danger("删除服务器", message, "删除服务器"):
-            self.run_async(self._delete_server_worker)
+        if self.confirm_danger("删除 OCR", message, "删除 OCR"):
+            self.run_async(self._delete_ocr_worker)
 
-    def _delete_server_worker(self) -> None:
+    def _delete_ocr_worker(self) -> None:
         try:
-            result = core.delete_server(self.cfg, self.stop)
-            self.emit(f"[危险操作] 服务器已移入隔离区：{result['files']} 文件 / "
+            result = core.delete_ocr(self.cfg, self.stop)
+            self.emit(f"[危险操作] OCR 已整体移入隔离区：{result['files']} 文件 / "
                       f"{core.human_size(result['bytes'])}")
             self.after(0, lambda: (self.refresh_inventory(), self.refresh_quarantine(), self.refresh_stats()))
         except Exception as exc:
-            self.emit(f"[危险操作] 删除服务器失败：{type(exc).__name__}: {exc}")
+            self.emit(f"[危险操作] 删除 OCR 失败：{type(exc).__name__}: {exc}")
+
+    def delete_web_flow(self) -> None:
+        message = ("将停止服务，并把服务端首页（界面.html）与根目录独立界面（WebUI-V4.html）\n"
+                   "移入隔离区；OCR 引擎与业务数据不动。\n"
+                   "可从「隔离区」恢复。不会直接物理删除。")
+        if self.confirm_danger("删除 Web", message, "删除 Web"):
+            self.run_async(self._delete_web_worker)
+
+    def _delete_web_worker(self) -> None:
+        try:
+            result = core.delete_web(self.cfg, self.stop)
+            self.emit(f"[危险操作] Web 已移入隔离区：{result['files']} 个文件")
+            self.after(0, lambda: (self.refresh_inventory(), self.refresh_quarantine(), self.refresh_stats()))
+        except Exception as exc:
+            self.emit(f"[危险操作] 删除 Web 失败：{type(exc).__name__}: {exc}")
+
+    def restore_latest_flow(self) -> None:
+        items = core.list_quarantine()
+        if not items:
+            messagebox.showinfo("无记录", "没有可恢复的隔离记录。")
+            return
+        self._restore_quarantine(Path(items[0]["manifest_path"]))
 
     def restore_server_flow(self) -> None:
         items = core.list_quarantine("server_delete")

@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import launcher_core as core
+from launcher_version import __version__ as LAUNCHER_VERSION
 from launcher_ui import LauncherApp
 
 APP_DIR = core.APP_DIR
@@ -28,7 +29,7 @@ def main() -> int:
     app = LauncherApp()
     if "--smoke" in sys.argv:
         marker = core.APP_DIR / "_exe_smoke.txt"
-        marker.write_text(f"ok base={app.cfg['base_dir']}", encoding="utf-8")
+        marker.write_text(f"ok base={app.cfg['base_dir']} version={LAUNCHER_VERSION}", encoding="utf-8")
         app.after(600, app.destroy)
     app.mainloop()
     return 0

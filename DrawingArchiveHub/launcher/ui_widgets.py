@@ -99,10 +99,10 @@ class RoundedFrame(tk.Canvas):
     def fit(self) -> None:
         """按内容实际高度撑开 canvas。expand=1 的容器由 pack 分配空间，不能强设高度。"""
         try:
-            if self.pack_info().get("expand"):
+            if self.winfo_manager() == "pack" and self.pack_info().get("expand"):
                 return
         except Exception:
-            return
+            pass
         self.update_idletasks()
         need = self.content.winfo_reqheight() + 2 * self._pad + 2
         if need > self.winfo_height():

@@ -122,6 +122,6 @@ CI 工作流位于 `.github/workflows/ci.yml`：push / PR 到 `main` 时自动�
 | Web 工作台（V4 界面 + 服务源码） | `webui` | `webui.zip` + `manifest.json` | `build-webui.yml` |
 | OCR 离线资源（wheels + 模型） | `ocr-resources` | `ocr-wheels.zip` / `ocr-models.zip` + `manifest.json` | `build-ocr-resources.yml` |
 
-三个 tag 的 manifest 均为 `GitHubSource` 兼容格式（`version` / `file` / `sha256` / `size` / `notes`）。启动器配置：更新源选 **GitHub Releases**，仓库填 `c1as/drawing-archive-hub`，按要更新的内容填对应 **Tag**，点「检查更新」即可自动解析附件、断点续传下载、SHA256 校验，最后点「应用更新」（zip 解压覆盖程序文件，`data/` `runtime/` `models/` `wheels/` 受保护不被覆盖）。
+`launcher` / `webui` 两个 tag 的 manifest 是 `GitHubSource` 兼容格式（`version` / `file` / `sha256` / `size` / `notes`），启动器选 **GitHub Releases** 源、填仓库 `c1as/drawing-archive-hub` 和对应 Tag 即可自动解析、校验并应用更新。`ocr-resources` 的 manifest 为多文件清单（`files[]`，每项 `name / size / sha256 / path`），需在启动器「直链/本地」下逐个填写附件地址与对应 SHA256。所有 zip 均由启动器 `downloader.py` 断点续传下载，`data/` `runtime/` `models/` `wheels/` 受保护不被覆盖。
 
 发布新版本：在 Actions 页手动运行对应工作流，或推送 `v*` tag 同时触发启动器与 Web 两个打包工作流。统一打包脚本为 `scripts/make_update_package.py`，本地也可直接调用生成更新包。

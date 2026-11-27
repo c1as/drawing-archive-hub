@@ -43,7 +43,8 @@ jobs:
       - name: Smoke test built exe
         working-directory: DrawingArchiveHub/launcher
         # --smoke 只验证打包产物能定位 base 与启动参数，不启动 GUI
-        run: .\dist\DrawingArchiveHubLauncher\DrawingArchiveHubLauncher.exe --smoke
+        # spec 为 onefile，产物直接在 dist/ 根，不在子目录
+        run: .\dist\DrawingArchiveHubLauncher.exe --smoke
 
       - name: Package update zip + manifest.json
         # 启动器 apply_update() 只接受 zip；解压后覆盖到项目根，PROTECTED 保护 data/runtime/models/wheels
@@ -52,7 +53,7 @@ jobs:
           --out release_out --zip launcher.zip
           --version "${{ github.ref_name }}"
           --notes "启动器 exe（CI 构建），下载后在启动器内点『应用更新』"
-          --src DrawingArchiveHub/launcher/dist/DrawingArchiveHubLauncher/DrawingArchiveHubLauncher.exe launcher/DrawingArchiveHubLauncher.exe
+          --src DrawingArchiveHub/launcher/dist/DrawingArchiveHubLauncher.exe launcher/DrawingArchiveHubLauncher.exe
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v2

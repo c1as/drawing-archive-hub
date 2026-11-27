@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -111,10 +112,22 @@ def validate_config(cfg: dict) -> tuple[int, int]:
     return int(port), int(dpi)
 
 
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def fetch_json(url: str, timeout: float = 3.0, method: str = "GET") -> dict | None:
+    """请求 JSON。本地回环地址强制绕过系统代理并缩短超时，避免 UI 被慢请求拖住。"""
     try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+        if host in {"127.0.0.1", "localhost", "::1"}:
+            opener = _LOCAL_OPENER
+            # warmup 等长任务显式传 >3 秒，不裁剪；常规状态请求快速失败即可
+            if timeout <= 3:
+                timeout = min(timeout, 0.6)
+        else:
+            opener = urllib.request
         req = urllib.request.Request(url, method=method)
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             if resp.status == 200:
                 return json.loads(resp.read().decode("utf-8", "replace"))
     except Exception:

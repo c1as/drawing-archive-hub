@@ -64,6 +64,11 @@ class RoundedFrame(tk.Canvas):
         self.bind("<Configure>", self._on_configure)
 
     def _on_configure(self, event) -> None:
+        # 拖动窗口会高频触发 Configure；尺寸没变就不重绘
+        size = (event.width, event.height)
+        if size == getattr(self, "_last_size", None):
+            return
+        self._last_size = size
         self._redraw(event.width, event.height)
 
     def _redraw(self, w, h) -> None:

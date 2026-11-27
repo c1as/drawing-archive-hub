@@ -124,6 +124,7 @@ class LauncherApp(tk.Tk):
         self.cancel_event: threading.Event | None = None
         self.current_headers: dict = {}
         self.last_status = 0.0
+        self._poll_busy = False
 
         self._init_vars()
         self._build_shell()
@@ -787,38 +788,65 @@ class LauncherApp(tk.Tk):
                 if widget is not None:
                     widget.insert("end", message + "\n")
                     widget.see("end")
-        if time.time() - self.last_status > 3:
+        if time.time() - self.last_status > 3 and not self._poll_busy:
             self.last_status = time.time()
-            snap = core.service_snapshot(self.cfg, self.proc)
-            self.pill_var.set(f"端口 {snap['port']}" + (" · 运行中" if snap["running"] else " · 未运行"))
-            if snap["running"]:
-                self.status_var.set(f"服务运行中 · 端口 {snap['port']} · PID {snap['pid']} · 引擎 {snap['engine']}")
-            else:
-                self.status_var.set(f"服务未运行 · 端口 {snap['port']}")
-            if self.current_page in ("overview", "ocr"):
-                self.refresh_stats()
+            self.request_status_refresh()
         self.after(250, self.poll)
 
-    def refresh_stats(self) -> None:
-        snap = core.service_snapshot(self.cfg, self.proc)
-        self.stat_vars["service"].set("运行中" if snap["running"] else "未运行")
-        self.stat_vars["port"].set(str(snap["port"]))
-        self.stat_vars["engine"].set(str(snap["engine"]))
-        self.stat_vars["model"].set("是" if snap["model_loaded"] else "否")
+    def request_status_refresh(self) -> None:
+        """后台刷新状态；本地 HTTP 检查绝不在 UI 线程等待。"""
+        if self._poll_busy:
+            return
+        self._poll_busy = True
+        cfg = dict(self.cfg)
+        proc = self.proc
+        page = self.current_page
+
+        def worker() -> None:
+            snap = None
+            stats = None
+            try:
+                snap = core.service_snapshot(cfg, proc)
+                # 服务没起来时不再白等 dashboard/system 两个接口
+                if snap.get("running") and page in ("overview", "ocr"):
+                    try:
+                        stats = core.ocr_overview(cfg)
+                    except Exception:
+                        stats = None
+            except Exception as exc:
+                self.emit(f"[状态] 刷新失败：{type(exc).__name__}: {exc}")
+            self.after(0, lambda: self._apply_status(snap, stats))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_status(self, snap: dict | None, stats: dict | None) -> None:
         try:
-            data = core.ocr_overview(self.cfg)
-            self.stat_vars["archive"].set(str(data["archived_total"]))
-            self.stat_vars["review"].set(str(data["pending_review"]))
-            self.stat_vars["today"].set(str(data["today_processed"]))
-            self.stat_vars["reference"].set(str(data["reference_count"]))
-            runs = data["ocr_runs"]
-            self.ocr_info_var.set(
-                f"总任务 {runs.get('total', 0)} · 成功 {runs.get('ok', 0)} · "
-                f"失败 {runs.get('failed', 0)} · 自动成功率 "
-                f"{float(data['kpi'].get('auto_success_rate', 0)) * 100:.0f}%"
-            )
-        except Exception:
-            pass
+            if snap is not None:
+                self.pill_var.set(f"端口 {snap['port']}" + (" · 运行中" if snap["running"] else " · 未运行"))
+                if snap["running"]:
+                    self.status_var.set(f"服务运行中 · 端口 {snap['port']} · PID {snap['pid']} · 引擎 {snap['engine']}")
+                else:
+                    self.status_var.set(f"服务未运行 · 端口 {snap['port']}")
+                self.stat_vars["service"].set("运行中" if snap["running"] else "未运行")
+                self.stat_vars["port"].set(str(snap["port"]))
+                self.stat_vars["engine"].set(str(snap["engine"]))
+                self.stat_vars["model"].set("是" if snap["model_loaded"] else "否")
+            if stats is not None:
+                self.stat_vars["archive"].set(str(stats["archived_total"]))
+                self.stat_vars["review"].set(str(stats["pending_review"]))
+                self.stat_vars["today"].set(str(stats["today_processed"]))
+                self.stat_vars["reference"].set(str(stats["reference_count"]))
+                runs = stats["ocr_runs"]
+                self.ocr_info_var.set(
+                    f"总任务 {runs.get('total', 0)} · 成功 {runs.get('ok', 0)} · "
+                    f"失败 {runs.get('failed', 0)} · 自动成功率 "
+                    f"{float(stats['kpi'].get('auto_success_rate', 0)) * 100:.0f}%"
+                )
+        finally:
+            self._poll_busy = False
+
+    def refresh_stats(self) -> None:
+        self.request_status_refresh()
 
     # ---------- 配置与服务 ----------
     def collect_config(self) -> dict:

@@ -60,6 +60,9 @@ jobs:
   launcher-smoke:
     name: 启动器逻辑冒烟 · Windows
     runs-on: windows-latest
+    env:
+      # Windows runner 默认 cp1252，冒烟脚本打印中文路径会 UnicodeEncodeError
+      PYTHONIOENCODING: utf-8
     defaults:
       run:
         working-directory: DrawingArchiveHub/launcher

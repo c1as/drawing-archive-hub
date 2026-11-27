@@ -125,13 +125,13 @@ def main() -> int:
         ci_dir = Path(args.from_ci).resolve()
         # 重排：CI 解压 tar 得到顶层 ch_PP-OCRv4_det_infer 等目录，归位到 models/det|rec|cls
         stage = ci_dir / "models"
-        if stage.exists():
-            for sub, prefix in (("det", "ch_PP-OCRv4_det_infer"), ("rec", "ch_PP-OCRv4_rec_infer"), ("cls", "ch_ppocr_mobile_v2.0_cls_infer")):
-                src = ci_dir / prefix
-                dst = stage / sub / "ch" / prefix
-                if src.is_dir() and not dst.exists():
-                    dst.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(src), str(dst))
+        stage.mkdir(parents=True, exist_ok=True)
+        for sub, prefix in (("det", "ch_PP-OCRv4_det_infer"), ("rec", "ch_PP-OCRv4_rec_infer"), ("cls", "ch_ppocr_mobile_v2.0_cls_infer")):
+            src = ci_dir / prefix
+            dst = stage / sub / "ch" / prefix
+            if src.is_dir() and not dst.exists():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(src), str(dst))
         pack(ci_dir, Path(args.out).resolve(), args.version, args.repo, args.tag)
     else:
         pack(service_dir, Path(args.out).resolve(), args.version, args.repo, args.tag)

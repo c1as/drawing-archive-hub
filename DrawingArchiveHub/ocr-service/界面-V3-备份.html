@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图纸识别归档中枢 · 交互工作台 V3.0</title>
+<style>
+:root{
+  --bg:#fbf6ef; --bg2:#f6ecdf; --card:#fffaf3; --card2:#fdf1e4;
+  --line:#e7d7c1; --line2:#d8c4a8;
+  --txt:#3b2b20; --sub:#7a6553; --muted:#a08a72;
+  --accent:#c2571b; --accent2:#e07a2e;
+  --ok:#2f8b5a; --warn:#c98a12; --danger:#c1452f; --violet:#8a5bb5;
+  --shadow:0 8px 26px rgba(120,78,40,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--txt);font-size:13px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;min-height:100dvh;
+}
+.app{display:grid;grid-template-columns:224px 1fr;min-height:100dvh}
+
+/* ============ 侧边栏 ============ */
+.sidebar{background:var(--bg2);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 18px}
+.brand-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--violet));display:grid;place-items:center;box-shadow:0 4px 16px rgba(194,87,27,.28)}
+.brand-logo svg{width:20px;height:20px}
+.brand-txt b{display:block;font-size:14px;letter-spacing:.5px}
+.brand-txt span{font-size:10px;color:var(--muted)}
+.nav-label{font-size:10px;color:var(--muted);padding:14px 10px 6px;letter-spacing:1px}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav a{display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:9px;color:var(--sub);cursor:pointer;text-decoration:none;transition:.18s;position:relative}
+.nav a:hover{background:var(--card);color:var(--txt)}
+.nav a.active{background:linear-gradient(90deg,rgba(194,87,27,.13),rgba(194,87,27,.05));color:var(--accent)}
+.nav a.active::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.nav a svg{width:17px;height:17px;flex:none}
+.nav a .badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;padding:1px 7px;border-radius:20px}
+.side-foot{margin-top:auto;padding:12px 10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.side-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 8px var(--ok)}
+
+/* ============ 主区 ============ */
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;gap:16px;padding:16px 26px;border-bottom:1px solid var(--line);background:rgba(251,246,239,.9);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10}
+.crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--txt);font-weight:600}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.sys-pill{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:20px;font-size:11px;color:var(--sub)}
+.sys-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e07a2e,#a78bfa);display:grid;place-items:center;font-size:12px;font-weight:700}
+
+.content{padding:22px 26px 40px;display:none;animation:fade .35s ease}
+.content.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:20px}
+.page-head h1{font-size:21px;font-weight:650;letter-spacing:.3px}
+.page-head p{color:var(--sub);font-size:12px}
+.page-head .tag{margin-left:auto;font-size:11px;color:var(--accent);border:1px solid var(--line2);background:var(--card);padding:5px 11px;border-radius:7px}
+
+/* 通用卡片/网格 */
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g21{grid-template-columns:2fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:var(--shadow)}
+.card h3{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.card h3 .sub-r{margin-left:auto;font-size:11px;color:var(--muted);font-weight:400}
+
+/* KPI */
+.kpi{position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-24px;top:-24px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(194,87,27,.12),transparent 70%)}
+.kpi .lbl{color:var(--sub);font-size:11px;display:flex;align-items:center;gap:7px}
+.kpi .lbl .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center}
+.kpi .num{font-size:28px;font-weight:700;margin:10px 0 4px;letter-spacing:.5px}
+.kpi .foot{font-size:11px;color:var(--muted)}
+.kpi .foot b{color:var(--ok)}
+.c-blue .ico{background:rgba(194,87,27,.12);color:var(--accent)}
+.c-green .ico{background:rgba(47,139,90,.13);color:var(--ok)}
+.c-violet .ico{background:rgba(138,91,181,.13);color:var(--violet)}
+.c-amber .ico{background:rgba(201,138,18,.13);color:var(--warn)}
+.c-blue .num{color:var(--accent)}.c-green .num{color:var(--ok)}.c-violet .num{color:var(--violet)}.c-amber .num{color:var(--warn)}
+
+/* 进度条 */
+.bar{height:7px;background:var(--line);border-radius:20px;overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0;transition:width 1.2s ease}
+.bar.g i{background:linear-gradient(90deg,#246b45,var(--ok))}
+.bar.a i{background:linear-gradient(90deg,#b9760c,var(--warn))}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--muted);font-weight:500;padding:9px 10px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.3px}
+td{padding:11px 10px;border-bottom:1px solid rgba(231,215,193,.75);color:var(--sub);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(194,87,27,.05)}
+td b{color:var(--txt);font-weight:600}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+
+/* 徽章 */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.b-ok{background:rgba(47,139,90,.13);color:var(--ok)}
+.b-warn{background:rgba(201,138,18,.13);color:var(--warn)}
+.b-danger{background:rgba(193,69,47,.13);color:var(--danger)}
+.b-info{background:rgba(194,87,27,.13);color:var(--accent)}
+.b-violet{background:rgba(138,91,181,.13);color:var(--violet)}
+.b-gray{background:rgba(160,138,114,.14);color:var(--sub)}
+.dot-s{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+
+/* 按钮 */
+.btn{border:1px solid var(--line2);background:var(--card2);color:var(--txt);padding:6px 12px;border-radius:8px;font-size:11.5px;cursor:pointer;transition:.18s;font-family:inherit}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;color:#fffaf3;font-weight:600}
+.btn.ok{background:rgba(47,139,90,.13);border-color:rgba(47,139,90,.32);color:var(--ok)}
+.btn.sm{padding:4px 9px;font-size:10.5px}
+
+/* 流水线 */
+.pipe{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.stage{flex:1;min-width:120px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;position:relative}
+.stage:not(:last-child)::after{content:"›";position:absolute;right:-9px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:18px;z-index:2}
+.stage .st-n{font-size:10px;color:var(--muted)}
+.stage .st-t{font-size:12px;font-weight:600;margin:4px 0 8px}
+.stage .st-m{font-size:10px;color:var(--sub)}
+.stage .st-m b{color:var(--ok)}
+.st-done{border-color:rgba(47,139,90,.38)}
+.st-run{border-color:rgba(194,87,27,.55);box-shadow:0 0 0 1px rgba(194,87,27,.15) inset}
+
+/* 版本对比 */
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.diff-col{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:13px}
+.diff-col h4{font-size:12px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.diff-col.reco{border-color:rgba(47,139,90,.42)}
+.kv{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed rgba(160,138,114,.16);font-size:11.5px}
+.kv span{color:var(--muted)}.kv b{color:var(--txt);font-weight:500}
+
+/* 健康检查 */
+.health{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(231,215,193,.8)}
+.health:last-child{border-bottom:none}
+.h-ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
+.h-ico svg{width:17px;height:17px}
+.h-name{font-size:12px;font-weight:600}.h-desc{font-size:10.5px;color:var(--muted)}
+.h-right{margin-left:auto;text-align:right;font-size:11px;color:var(--sub)}
+
+/* 架构拓扑 */
+.topo{display:flex;flex-direction:column;gap:9px}
+.tlayer{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.tlayer .lv{width:46px;font-size:10px;color:var(--muted);font-weight:600;flex:none}
+.chip{font-size:11px;padding:5px 10px;border-radius:7px;background:rgba(194,87,27,.10);border:1px solid rgba(194,87,27,.22);color:#8a3d10}
+.chip.v{background:rgba(138,91,181,.10);border-color:rgba(138,91,181,.28);color:#6b3f96}
+.chip.g{background:rgba(47,139,90,.10);border-color:rgba(47,139,90,.28);color:#2f8b5a}
+
+/* 步骤 */
+.steps{display:flex;flex-direction:column;gap:0}
+.step{display:flex;gap:13px;position:relative;padding-bottom:18px}
+.step:not(:last-child)::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--line)}
+.step .sn{width:32px;height:32px;border-radius:50%;background:var(--card2);border:1px solid var(--line2);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;z-index:1}
+.step.done .sn{background:rgba(47,139,90,.15);border-color:var(--ok);color:var(--ok)}
+.step .sc b{font-size:12.5px}.step .sc p{font-size:11px;color:var(--sub);margin-top:2px}
+.step .sc code{background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:10.5px;color:var(--accent)}
+
+/* 决策标记 */
+.deci{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--violet);background:rgba(138,91,181,.10);border:1px solid rgba(138,91,181,.25);padding:2px 8px;border-radius:6px;margin-left:6px}
+
+.note{font-size:11px;color:var(--sub);background:var(--bg2);border-left:2px solid var(--accent);padding:10px 12px;border-radius:0 8px 8px 0;margin-top:12px}
+.note b{color:var(--accent)}
+
+/* OCR 工作台 */
+.drop{border:1.5px dashed var(--line2);border-radius:12px;background:var(--card2);padding:26px 18px;text-align:center;cursor:pointer;transition:.18s}
+.drop:hover,.drop.over{border-color:var(--accent);background:rgba(194,87,27,.07)}
+.drop svg{width:34px;height:34px;color:var(--accent);opacity:.85}
+.drop b{display:block;font-size:13px;margin:8px 0 4px}
+.drop span{font-size:11px;color:var(--muted)}
+.drop .file-name{margin-top:10px;font-size:11.5px;color:var(--accent);font-weight:600;word-break:break-all}
+.field{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:11.5px}
+.field label{width:70px;color:var(--sub);flex:none}
+.field input[type=number]{width:90px;padding:6px 9px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px}
+.field .switch{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--sub)}
+.field .switch input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.hint-mini{font-size:10.5px;color:var(--muted);margin-top:-4px;margin-bottom:12px}
+.res-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.res-meta .badge{font-size:11px;padding:4px 10px}
+.res-text{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:12px 14px;font-size:12px;line-height:1.8;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;color:var(--txt);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.res-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.res-tabs .btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{text-align:center;color:var(--muted);font-size:11.5px;padding:34px 10px;border:1px dashed var(--line);border-radius:10px}
+
+/* 页脚原型说明 */
+.proto-banner{background:linear-gradient(90deg,rgba(194,87,27,.12),rgba(138,91,181,.08));border:1px solid var(--line2);border-radius:11px;padding:12px 15px;margin-bottom:18px;font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:10px}
+.proto-banner b{color:var(--txt)}
+.proto-banner .pill{margin-left:auto;font-size:10px;background:var(--card);border:1px solid var(--line2);padding:4px 10px;border-radius:20px;color:var(--accent);white-space:nowrap}
+
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g21{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.nav{flex-direction:row;flex-wrap:wrap}.g4,.g3,.g2,.diff{grid-template-columns:1fr}.topbar{padding:12px 16px}.content{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ 侧边栏 ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      </div>
+      <div class="brand-txt"><b>图纸归档中枢</b><span>Drawing Archive Hub · V3.0</span></div>
+    </div>
+    <div class="nav-label">工作台</div>
+    <nav class="nav" id="nav">
+      <a data-page="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>总览看板</a>
+      <a data-page="ingest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>数据接入<span class="badge b-ok" style="margin-left:auto;font-size:9px;padding:1px 6px">LIVE</span></a>
+      <a data-page="work" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>OCR 工作台<span class="badge b-ok" style="margin-left:auto;font-size:9px;padding:1px 6px">LIVE</span></a>
+      <a data-page="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>人工确认<span class="badge" id="review-nav-badge">—</span></a>
+      <a data-page="archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 11h16M4 15h16M4 19h16M4 3h16v18H4z"/></svg>图纸资产库</a>
+      <a data-page="pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>处理链路</a>
+      <a data-page="flow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="5" rx="1"/><rect x="14" y="16" width="7" height="5" rx="1"/><path d="M6.5 8v6h11v2M17.5 14v-6H6.5"/></svg>流程编辑器</a>
+      <a data-page="health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>服务自检</a>
+      <div class="nav-label" style="padding-top:16px">工程</div>
+      <a data-page="api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></svg>API 接口管理</a>
+      <a data-page="arch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>模块架构</a>
+      <a data-page="deploy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>部署向导</a>
+    </nav>
+    <div class="side-foot"><span class="dot"></span>系统运行中 · 只读模式已启用</div>
+  </aside>
+
+  <!-- ============ 主内容 ============ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb">图纸识别归档中枢 / <b id="crumb">OCR 工作台</b></div>
+      <div class="topbar-right">
+        <div class="sys-pill" id="top-ocr"><span class="dot" style="background:var(--muted)"></span>OCR 检测中…</div>
+        <div class="sys-pill" id="top-disk"><span class="dot" style="background:var(--muted)"></span>磁盘 —</div>
+        <div class="avatar">运</div>
+      </div>
+    </div>
+
+    <div class="content" id="dash">
+      <div class="proto-banner" style="background:linear-gradient(90deg,rgba(47,139,90,.10),rgba(47,139,90,.03))">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f8b5a" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+        <span><b>真实数据看板</b>：所有指标来自本机 SQLite 任务/归档/质量/运行日志，<b>无示意数字</b>；无数据时显示「—」而非伪造值。</span>
+        <span class="pill" id="dash-updated">读取中…</span>
+      </div>
+      <div class="page-head"><div><h1>总览看板</h1><p id="dash-sub">批次进度、识别质量与资产增长一站式视图 · 数据来自真实运行记录</p></div><span class="tag">决策 1B · 按客户分层处理</span></div>
+
+      <div class="grid g4" style="margin-bottom:14px">
+        <div class="card kpi c-blue"><div class="lbl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></span>今日处理页数</div><div class="num" id="dash-today">—</div><div class="foot" id="dash-today-foot">读取真实任务…</div></div>
+        <div class="card kpi c-green"><div class="lbl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></span>已归档图纸</div><div class="num" id="dash-archived">—</div><div class="foot" id="dash-archived-foot">读取真实归档索引…</div></div>
+        <div class="card kpi c-violet"><div class="lbl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg></span>自动提取准确率</div><div class="num" id="dash-success">—</div><div class="foot" id="dash-success-foot">读取质量标注…</div></div>
+        <div class="card kpi c-amber"><div class="lbl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></span>待人工确认</div><div class="num" id="dash-pending">—</div><div class="foot" id="dash-pending-foot">读取真实确认队列…</div></div>
+      </div>
+
+      <div class="grid g21" style="margin-bottom:14px">
+        <div class="card">
+          <h3>批处理进度 <span class="sub-r" id="batch-stamp">读取真实调度进度…</span></h3>
+          <table>
+            <thead><tr><th>客户类型</th><th>文件数</th><th>进度</th><th>策略</th><th>状态</th></tr></thead>
+            <tbody id="batch-rows">
+              <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:16px">正在读取 /api/batches/progress …</td></tr>
+            </tbody>
+          </table>
+          <div class="note" id="batch-note">数据来自 SchedulerService 真实运行（按客户类型聚合 done/failed/pending）。未运行批次时显示「—」而非示意数字。按决策 <b>1B</b>，大客户从严阈值保质量、零散放宽阈值提自动率；断点游标保证中断可续跑、已完成记录不重复处理。</div>
+        </div>
+        <div class="card">
+          <h3>识别质量指标 <span class="sub-r" id="quality-stamp">对齐方案第七章 · 读取中…</span></h3>
+          <div id="quality-metrics">
+            <div style="color:var(--muted);font-size:11.5px">正在读取 /api/quality/report …</div>
+          </div>
+          <div class="note" style="margin-top:10px">口径：图纸召回 = 真图纸判为图纸 / 全部真图纸（大客户目标 ≥95%）；报告误判 = 真报告判为图纸 / 全部真报告（目标 ≤5%）。无标注样本时显示「—」，不会用示意数字充数。</div>
+        </div>
+      </div>
+
+      <div class="grid g21" style="margin-bottom:14px">
+        <div class="card" id="ocr-monitor-card">
+          <h3>OCR 自动运行监控 <span class="sub-r" id="runs-stamp">读取真实运行日志…</span></h3>
+          <div class="grid g4" style="margin-bottom:10px">
+            <div class="kpi c-blue" style="padding:10px"><div class="lbl">累计运行</div><div class="num" style="font-size:20px" id="runs-total">—</div><div class="foot" id="runs-auto">自动 —</div></div>
+            <div class="kpi c-green" style="padding:10px"><div class="lbl">成功率</div><div class="num" style="font-size:20px" id="runs-rate">—</div><div class="foot" id="runs-ok">成功 —</div></div>
+            <div class="kpi c-amber" style="padding:10px"><div class="lbl">平均耗时</div><div class="num" style="font-size:20px" id="runs-avg">—</div><div class="foot" id="runs-engine">引擎 —</div></div>
+            <div class="kpi c-violet" style="padding:10px"><div class="lbl">最近运行</div><div class="num" style="font-size:14px;margin-top:14px" id="runs-last">—</div><div class="foot">真实时间戳</div></div>
+          </div>
+          <table>
+            <thead><tr><th>时间</th><th>触发</th><th>引擎</th><th>图号</th><th>核验</th><th>耗时</th><th>结果</th></tr></thead>
+            <tbody id="runs-rows">
+              <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:14px">正在读取 /api/ops/runs …</td></tr>
+            </tbody>
+          </table>
+          <div class="note">每次 OCR 工作台识别与调度任务执行都会写入真实运行日志（时间/触发/引擎/图号/核验/耗时/成败）。未运行时显示空态，不伪造痕迹。</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>最近归档 <span class="sub-r">全链路可追溯 · 数据来自归档索引 SQLite</span></h3>
+        <table>
+          <thead><tr><th>零件号</th><th>来源客户</th><th>批次</th><th>归档时间</th><th>状态</th></tr></thead>
+          <tbody id="dash-recent-rows">
+            <tr><td colspan="5" style="color:var(--muted);text-align:center;padding:14px">正在读取 /api/dashboard/overview …</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ OCR 工作台（真实联动） ============ -->
+    <div class="content active" id="work">
+      <div class="proto-banner" style="background:linear-gradient(90deg,rgba(47,139,90,.12),rgba(194,87,27,.08))">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f8b5a" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+        <span><b>真实工作模式</b>：直连 <code class="mono" id="svc-url">http://127.0.0.1:8811</code> 的 PaddleOCR 引擎。上传图纸 <b>PDF</b> 即刻识别（图片默认拒绝），结果为真实引擎输出（非示意数据）。</span>
+        <span class="pill" id="svc-state"><span class="dot-s" style="background:var(--muted)"></span> 检测中…</span>
+      </div>
+      <div class="page-head"><div><h1>OCR 识别工作台</h1><p>选择图纸文件 → 识别 → 查看中文原文与逐页结果 · 契约对齐 <code class="mono">POST /ocr</code></p></div><span class="tag" id="engine-tag">引擎：检测中</span></div>
+
+      <div class="grid g21">
+        <div class="card">
+          <h3>① 上传与识别 <span class="sub-r">单文件 · 仅 PDF</span></h3>
+          <input type="file" id="file" accept=".pdf,application/pdf" hidden>
+          <div class="drop" id="drop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <b>点击选择或拖拽图纸到这里</b>
+            <span>支持 PDF（逐页）/ PNG / JPG / BMP / TIFF · 上限 20MB</span>
+            <div class="file-name" id="file-name"></div>
+          </div>
+          <div style="margin-top:16px">
+            <div class="field"><label>DPI</label><input type="number" id="dpi" value="200" min="72" max="600"><span style="color:var(--muted)">72–600，越高越清晰但更慢</span></div>
+            <div class="field"><label>预处理</label><label class="switch"><input type="checkbox" id="preprocess" checked> 启用（缩放增强）</label></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:6px">
+            <button class="btn primary" id="run" style="flex:1;padding:9px" disabled><span id="run-txt">开始识别</span></button>
+            <button class="btn" id="clear">清空</button>
+          </div>
+          <div class="note" id="err" style="display:none;border-left-color:var(--danger);color:var(--danger)"></div>
+        </div>
+
+        <div class="card">
+          <h3>② 调用信息 <span class="sub-r">实时请求</span></h3>
+          <div class="kv"><span>接口</span><b class="mono">POST /ocr</b></div>
+          <div class="kv"><span>请求格式</span><b class="mono">multipart/form-data</b></div>
+          <div class="kv"><span>字段</span><b class="mono">image · dpi · preprocess</b></div>
+          <div class="kv"><span>返回 DTO</span><b class="mono">OcrResult</b></div>
+          <div class="kv"><span>扩展位</span><b class="mono">extension_data</b></div>
+          <div class="kv"><span>最近耗时</span><b id="last-cost">—</b></div>
+          <div class="note">返回结果与 Python <code>Arch.Contracts</code> 的 <code>OcrResult</code> 完全对齐；<code>boxes[].page</code> 标注 PDF 页码，<code>pages</code> 为总页数。</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>③ 识别结果 <span class="sub-r">中文原文 · 逐页明细</span></h3>
+        <div id="result-empty" class="empty">尚无结果。上传图纸并点击「开始识别」，识别原文将显示在这里。</div>
+        <div id="result-body" style="display:none">
+          <div class="res-meta" id="res-meta"></div>
+          <div id="verify-card" style="display:none;margin:12px 0;padding:12px 14px;border:1px solid var(--line2);border-radius:9px;background:var(--card2)">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+              <b style="font-size:12px">图纸号自动核验</b><span id="verify-verdict"></span>
+            </div>
+            <div id="verify-detail" style="font-size:11.5px;line-height:1.8"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <b style="font-size:12px">识别原文</b>
+            <button class="btn sm" id="copy-text">复制</button>
+          </div>
+          <div class="res-text" id="res-text"></div>
+          <div style="display:flex;align-items:center;gap:8px;margin:16px 0 8px">
+            <b style="font-size:12px">文本行明细</b>
+            <span style="font-size:10.5px;color:var(--muted)" id="boxes-count"></span>
+          </div>
+          <div class="res-tabs" id="page-tabs"></div>
+          <table>
+            <thead><tr><th>页码</th><th>文本</th><th>置信度</th><th>坐标 (x,y,w,h)</th></tr></thead>
+            <tbody id="boxes-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 人工确认 ============ -->
+    <div class="content" id="review">
+      <div class="page-head"><div><h1>人工确认队列</h1><p>低置信、重复、版本候选、未归口项在此集中处理，异常不污染正式库</p></div><span class="tag" id="review-source">读取真实 SQLite 队列…</span></div>
+      <div class="grid g3" style="margin-bottom:14px">
+        <div class="card kpi c-amber"><div class="lbl">待处理</div><div class="num" id="rv-pending">—</div><div class="foot">pending</div></div>
+        <div class="card kpi c-green"><div class="lbl">已办结</div><div class="num" id="rv-resolved">—</div><div class="foot">resolved</div></div>
+        <div class="card kpi c-danger"><div class="lbl">已驳回</div><div class="num" id="rv-rejected">—</div><div class="foot">rejected</div></div>
+      </div>
+      <div class="note" style="margin-bottom:14px">状态含义：<b>待处理 pending</b> = 系统发现异常，等待处理；<b>已办结 resolved</b> = 单一处理人认可系统判定并关闭；<b>已驳回 rejected</b> = 处理人不认可该判定，填写原因后退回关闭。无需领取，对待处理项可直接办结或驳回。</div>
+
+      <div class="card" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <select id="rv-batch" class="btn" style="min-width:150px"><option value="">全部批次</option></select>
+        <select id="rv-status" class="btn"><option value="">全部状态</option></select>
+        <select id="rv-category" class="btn"><option value="">全部类型</option></select>
+        <input id="rv-part" class="btn" style="min-width:150px" placeholder="零件号（可选）">
+        <button class="btn primary" id="rv-refresh">刷新</button>
+        <button class="btn" id="rv-export-csv">导出 CSV</button>
+        <button class="btn" id="rv-export-json">导出 JSON</button>
+        <span style="margin-left:auto;color:var(--muted);font-size:11px" id="rv-hint">状态流转：pending → resolved / rejected（单一处理人，无需领取）</span>
+      </div>
+
+      <div class="card">
+        <h3>待确认列表 <span class="sub-r" id="rv-count">读取中…</span></h3>
+        <table>
+          <thead><tr><th>ID</th><th>图纸</th><th>类型</th><th>零件号</th><th>原因</th><th>批次</th><th>来源</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="rv-rows"><tr><td colspan="9" style="color:var(--muted);text-align:center;padding:16px">读取中…</td></tr></tbody>
+        </table>
+        <div class="note">每条记录来自真实 <b>ReviewQueue</b>（SQLite）。由处理人直接办结或驳回，全程留痕；「导出」按当前筛选条件生成清单。</div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>录入标注样本 <span class="sub-r">人工标注真值 + 系统判定 → 总览看板质量指标</span></h3>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <input id="ql-source" class="btn" style="min-width:170px" placeholder="来源路径/编号">
+          <select id="ql-truth" class="btn"><option value="drawing">真值：图纸页</option><option value="report">真值：报告页</option><option value="unknown">真值：未知页</option></select>
+          <select id="ql-predicted" class="btn"><option value="drawing">判定：图纸页</option><option value="report">判定：报告页</option><option value="unknown">判定：未知页</option></select>
+          <select id="ql-customer" class="btn"><option>大客户</option><option>小客户</option><option>零散</option><option selected>未知</option></select>
+          <input id="ql-score" class="btn" style="width:90px" placeholder="分数 0-1" type="number" min="0" max="1" step="0.01">
+          <input id="ql-batch" class="btn" style="min-width:120px" placeholder="批次（可选）">
+          <button class="btn primary" id="ql-add">录入</button>
+          <button class="btn" id="ql-refresh">刷新指标</button>
+          <span id="ql-hint" style="color:var(--muted);font-size:11px"></span>
+        </div>
+        <div id="ql-summary" style="margin-top:12px;font-size:11.5px;color:var(--muted)">尚未读取质量指标</div>
+      </div>
+    </div>
+
+    <!-- ============ 资产库 ============ -->
+    <div class="content" id="archive">
+      <div class="page-head"><div><h1>图纸资产库</h1><p>按零件号或客户检索已归档图纸，仅返回正式归档 PDF，不暴露原始路径</p></div><span class="tag">决策 3A · 源目录只读账号</span></div>
+      <div class="card" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="text" id="arc-kw" placeholder="🔍 输入零件号 / 客户 / 批次检索…" style="flex:1;min-width:240px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 13px;color:var(--txt);font-family:inherit;font-size:12px">
+        <button class="btn primary" id="arc-search">检索</button>
+        <span class="badge b-info" id="arc-count" style="margin-left:6px">读取中…</span>
+      </div>
+      <div class="grid g3" id="arc-grid">
+        <div class="card" style="color:var(--muted);text-align:center;padding:24px;grid-column:1/-1">正在读取真实归档索引…</div>
+      </div>
+      <div class="note">按决策 <b>3A</b>，程序以系统级只读账号访问源目录，从根本杜绝原始资产被改（风险 R9，影响极高）。此处只展示正式归档 PDF，不暴露原始来源路径；数据来自 <code class="mono">/api/archive/docs</code>。<br>归档文件夹：<span class="mono" id="arc-root-path">读取中…</span></div>
+    </div>
+
+    <!-- ============ 处理链路 ============ -->
+    <div class="content" id="pipeline">
+      <div class="page-head"><div><h1>处理链路监控</h1><p>先分类后识别，识别与判定分离；每步可插拔、可单独验证</p></div><span class="tag">决策 6B · 预留接口单实现</span></div>
+      <div class="card" style="margin-bottom:14px">
+        <h3>链路能力 · 各环节当前实现 <span class="sub-r" id="pipe-stamp">读取真实配置…</span></h3>
+        <div class="pipe">
+          <div class="stage st-done"><div class="st-n">01</div><div class="st-t">文件入库 / 去重</div><div class="st-m">SHA-256 双重校验 · 仅识别一次</div></div>
+          <div class="stage st-done"><div class="st-n">02</div><div class="st-t">页面分类</div><div class="st-m">先分类后识别 · 图纸/报告分流</div></div>
+          <div class="stage st-done"><div class="st-n">03</div><div class="st-t">图纸拆分</div><div class="st-m">按页拆分 · 矢量保留</div></div>
+          <div class="stage st-done"><div class="st-n">04</div><div class="st-t">图号区域定位</div><div class="st-m">DPI <b id="pipe-dpi">—</b> · 模板匹配</div></div>
+          <div class="stage st-done"><div class="st-n">05</div><div class="st-t">OCR 识别</div><div class="st-m" id="pipe-ocr">引擎读取中…</div></div>
+          <div class="stage st-done"><div class="st-n">06</div><div class="st-t">零件号解析</div><div class="st-m">图号多候选核验 · 来源交叉</div></div>
+          <div class="stage st-done"><div class="st-n">07</div><div class="st-t">归档 / 记录</div><div class="st-m" id="pipe-archive">按图号归档 · 记录读取中…</div></div>
+        </div>
+        <div class="note">按决策 <b>6B</b>，OCR 环节通过 <b>IOcrEngine</b> 接口调用，第一版仅实现 PaddleOCR；未来更换引擎无需改动调用方。分类与识别分离、先分类后识别，避免职责混淆导致误判。上方 DPI / 引擎 / 归档数均来自真实配置与 SQLite。</div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <h3>最近处理痕迹 <span class="sub-r" id="pipe-recent-sub">来自真实 OCR 运行日志</span></h3>
+        <div style="max-height:150px;overflow:auto"><table><thead><tr><th>来源</th><th>图号</th><th>核验</th><th>耗时</th><th>结果</th></tr></thead><tbody id="pipe-recent-rows"><tr><td colspan="5" style="color:var(--muted);text-align:center;padding:14px">读取中…</td></tr></tbody></table></div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Provider 三态切换 <span class="sub-r">验证左移 · 读取真实配置</span></h3><table><thead><tr><th>能力</th><th>当前实现</th><th>可切换</th></tr></thead><tbody id="provider-rows"><tr><td colspan="3" style="color:var(--muted);text-align:center">读取中…</td></tr></tbody></table></div>
+        <div class="card"><h3>并发与限速 <span class="sub-r">防止压垮 OCR 服务 · 真实配置</span></h3><div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>OCR 并发上限</span><b id="conc-max">—</b></div><div class="bar a"><i id="conc-bar" style="width:0"></i></div></div><div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>任务队列（待处理）</span><b id="conc-queue">—</b></div><div class="bar"><i id="queue-bar" style="width:0"></i></div></div><div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>接入限速</span><b id="conc-rate">—</b></div><div class="bar g"><i style="width:0"></i></div></div><div class="note">并发上限与限速来自调度器真实配置，队列长度来自任务库；无数据显示「—」。风险 R7：主服务并发上限 + OCR 侧队列，避免批量任务压垮识别服务。</div></div>
+      </div>
+    </div>
+
+    <!-- ============ 流程编辑器（OA 流程图） ============ -->
+    <style>
+      .oa-flow-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+      .oa-mode-hint{font-size:11px;color:var(--muted);margin-left:auto}
+      .oa-canvas-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fbfcfe;box-shadow:inset 0 1px 4px rgba(21,39,66,.04)}
+      #flow-canvas{display:block;width:100%;min-width:1180px;height:720px;touch-action:none;user-select:none}
+      .oa-node{cursor:grab}
+      .oa-node:active{cursor:grabbing}
+      .oa-node text{pointer-events:none;font-family:inherit}
+      .oa-edge-hit{cursor:pointer}
+      .oa-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted)}
+      .oa-legend i{display:inline-block;width:20px;height:10px;margin-right:5px;vertical-align:middle;border-radius:3px}
+      .oa-legend .lg-start{background:#f28c68}
+      .oa-legend .lg-process{background:#4c84d4}
+      .oa-legend .lg-decision{background:#5a90dc;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+      .oa-legend .lg-note{background:#fff;border:1px dashed #98a4b3}
+      .oa-legend .lg-end{background:#3f9a72}
+    </style>
+    <div class="content" id="flow">
+      <div class="page-head"><div><h1>流程编辑器 · OA 流程图</h1><p>按参考图形式绘制节点与判定分支，支持拖拽调整、连线编辑并保存到本地定义文件</p></div><span class="tag" id="flow-src">读取中…</span></div>
+      <div class="card oa-flow-card" style="margin-bottom:14px">
+        <div class="oa-flow-toolbar">
+          <span class="tag" id="flow-meta">—</span>
+          <button class="btn sm" id="flow-select-mode">选择 / 移动</button>
+          <button class="btn sm" id="flow-link-mode">新增连线</button>
+          <button class="btn sm" id="flow-canvas-add">+ 新增节点</button>
+          <button class="btn sm" id="flow-del-selected">删除选中</button>
+          <span class="oa-mode-hint" id="flow-mode-hint">拖拽节点调整位置；点击节点可选中；点击箭头可选中分支</span>
+        </div>
+        <div class="oa-canvas-wrap" id="flow-canvas-wrap">
+          <svg id="flow-canvas" viewBox="0 0 1400 820" xmlns="http://www.w3.org/2000/svg" aria-label="OA 流程图画布">
+            <defs>
+              <pattern id="oa-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e9eef5" stroke-width="1"/>
+              </pattern>
+              <marker id="oa-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#7f8b9a"/>
+              </marker>
+            </defs>
+            <rect width="1400" height="820" fill="url(#oa-grid)"/>
+            <g id="flow-edges"></g>
+            <g id="flow-nodes"></g>
+          </svg>
+        </div>
+        <div class="oa-legend">
+          <span><i class="lg-start"></i>起点</span>
+          <span><i class="lg-process"></i>处理节点</span>
+          <span><i class="lg-decision"></i>判定 / 分支</span>
+          <span><i class="lg-note"></i>说明 / 人工环节</span>
+          <span><i class="lg-end"></i>终点</span>
+        </div>
+        <div class="note">画布与下方表单双向同步：拖动或连线后保存即可持久化。流程定义仅作流程说明与配置管理，<b>不直接改变运行时管线代码</b>。</div>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <h3>编辑节点 <span class="sub-r" id="flow-node-count">—</span></h3>
+          <div style="overflow:auto"><table><thead><tr><th style="width:88px">ID</th><th style="width:104px">类型</th><th>标题</th><th style="width:62px">X</th><th style="width:62px">Y</th><th>说明</th><th style="width:54px">操作</th></tr></thead><tbody id="flow-node-rows"><tr><td colspan="7" style="color:var(--muted);text-align:center">读取中…</td></tr></tbody></table></div>
+          <button class="btn sm" id="flow-node-add" style="margin-top:10px">+ 新增节点</button>
+        </div>
+        <div class="card">
+          <h3>编辑分支 <span class="sub-r" id="flow-edge-count">—</span></h3>
+          <div style="overflow:auto"><table><thead><tr><th style="width:130px">起点</th><th style="width:130px">终点</th><th>条件 / 说明</th><th style="width:54px">操作</th></tr></thead><tbody id="flow-edge-rows"><tr><td colspan="4" style="color:var(--muted);text-align:center">读取中…</td></tr></tbody></table></div>
+          <button class="btn sm" id="flow-edge-add" style="margin-top:10px">+ 新增分支</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn primary" id="flow-save">保存流程</button>
+        <button class="btn" id="flow-reset">恢复默认</button>
+        <span id="flow-hint" style="color:var(--muted);font-size:11px"></span>
+      </div>
+    </div>
+
+    <!-- ============ 服务自检 ============ -->
+    <div class="content" id="health">
+      <div class="page-head"><div><h1>服务自检</h1><p>一页查看全部组件状态，对应安装包「③一键自检.bat」</p></div><span class="tag" id="health-time">决策 4B · 未检测</span></div>
+      <div class="card" style="margin-bottom:14px">
+        <h3>实时探测 <span class="sub-r">点击调用真实 /health 与 /ready</span></h3>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="btn primary" id="health-run">立即自检</button>
+          <span style="font-size:11px;color:var(--muted)" id="health-hint">下方「OCR 服务」行将在自检后显示真实状态与引擎信息</span>
+        </div>
+        <div id="health-live" class="res-meta" style="margin-top:12px"></div>
+      </div>
+      <div class="grid g21">
+        <div class="card">
+          <h3>组件健康检查 <span class="sub-r" id="health-badge"><span class="badge b-gray">点击「立即自检」探测</span></span></h3>
+          <div class="health"><div class="h-ico" style="background:rgba(194,87,27,.12);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><div><div class="h-name">本地工作台服务 (FastAPI)</div><div class="h-desc" id="health-web-desc"><span id="svc-url">—</span> · 同源 API</div></div><div class="h-right" id="health-web-right"><b style="color:var(--muted)">待探测</b></div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(138,91,181,.13);color:var(--violet)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><div class="h-name">OCR 服务 · PaddleOCR</div><div class="h-desc" id="health-ocr-desc">等待 /health 探测…</div></div><div class="h-right" id="health-ocr-right"><b style="color:var(--muted)">待探测</b></div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(47,139,90,.13);color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/></svg></div><div><div class="h-name">SQLite 数据库</div><div class="h-desc">data/*.db · 可读写</div></div><div class="h-right" id="health-db-right"><b style="color:var(--muted)">读取中…</b></div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(201,138,18,.13);color:var(--warn)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v13H3zM3 11h18M7 7V4h10v3"/></svg></div><div><div class="h-name">存储目录（四类分离）</div><div class="h-desc">正式 / 原始 / 待确认 / 批次</div></div><div class="h-right" id="health-storage-right"><b style="color:var(--muted)">读取中…</b><br>容量 —</div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(47,139,90,.13);color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div><div class="h-name">来源目录（只读访问）</div><div class="h-desc" id="health-sources-desc">读取已保存来源…</div></div><div class="h-right" id="health-sources-right"><b style="color:var(--muted)">读取中…</b></div></div>
+        </div>
+        <div class="card">
+          <h3>容量与保护策略 <span class="sub-r" id="ops-stamp">读取真实快照…</span></h3>
+          <div id="ops-summary"><div style="color:var(--muted);font-size:11.5px">正在读取 /api/ops/snapshot …</div></div>
+          <div class="kv" style="margin-top:8px"><span>自动删除策略</span><b style="color:var(--ok)">不启用（长期保留）</b></div>
+          <div class="kv"><span>备份机制</span><b>按 sha256 增量备份 · 显式触发</b></div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn sm" id="ops-refresh">刷新快照</button>
+            <button class="btn sm" id="ops-backup">立即备份</button>
+          </div>
+          <div id="ops-hint" style="color:var(--muted);font-size:11px;margin-top:8px"></div>
+          <div class="note">V1 验收十一：不设自动删除、正式图纸长期保留、具备定期备份与容量告警。容量不足时写结构化告警事件，可在本页与审计中追溯。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ API 接口管理 ============ -->
+    <div class="content" id="api">
+      <div class="page-head"><div><h1>API 接口管理</h1><p>Mod.Api · 对外只读接口的统一登记、鉴权、限流与版本管理（原方案 S13）</p></div><span class="tag">契约层 Arch.Contracts 统一出口</span></div>
+      <div class="proto-banner">📌 <b>接口管理入口在这里</b>：<code>Mod.Api</code> 是本系统唯一的对外 HTTP 出口，所有端点登记在下表；内部模块间调用走 <code>Arch.Contracts</code>，不对外暴露。<span class="pill">7 个对外端点</span></div>
+
+      <div class="grid g21">
+        <div class="card">
+          <h3>对外端点清单 <span class="sub-r">全部只读 · 无写操作</span></h3>
+          <table>
+            <thead><tr><th>端点</th><th>方法</th><th>说明</th><th>鉴权</th><th>限流</th><th>版本</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td class="mono"><b>/api/v1/parts/{partNo}</b></td><td><span class="badge b-gray">GET</span></td><td>按零件号查归档图纸</td><td>API Key</td><td>60 次/分</td><td class="mono">v1</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v1/parts/search</b></td><td><span class="badge b-gray">GET</span></td><td>多条件检索（客户/图号/版本）</td><td>API Key</td><td>30 次/分</td><td class="mono">v1</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v1/parts/{id}/file</b></td><td><span class="badge b-gray">GET</span></td><td>下载已归档图纸 PDF</td><td>API Key</td><td>20 次/分</td><td class="mono">v1</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v1/batches/{id}</b></td><td><span class="badge b-gray">GET</span></td><td>批次处理进度与结果统计</td><td>API Key</td><td>60 次/分</td><td class="mono">v1</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v1/review/queue</b></td><td><span class="badge b-gray">GET</span></td><td>待确认队列（按客户分层）</td><td>内部令牌</td><td>30 次/分</td><td class="mono">v1</td><td><span class="badge b-warn">仅内网</span></td></tr>
+              <tr><td class="mono"><b>/healthz</b></td><td><span class="badge b-gray">GET</span></td><td>主服务健康自检</td><td>无需</td><td>不限制</td><td class="mono">—</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v2/parts/search</b></td><td><span class="badge b-gray">GET</span></td><td>检索增强版（预留）</td><td>API Key</td><td>待定</td><td class="mono">v2</td><td><span class="badge b-gray">契约冻结</span></td></tr>
+            </tbody>
+          </table>
+          <div class="note">按决策 <b>3A</b>，所有对外接口<b>只返回已归档图纸</b>，绝不透传源目录路径；源目录以系统级只读账号访问，从根本杜绝原始资产被改（风险 R9）。</div>
+        </div>
+
+        <div class="card">
+          <h3>调用方与配额 <span class="sub-r" id="api-principal-sub">来自真实访问审计</span></h3>
+          <div id="api-principal-list"><div style="color:var(--muted);font-size:11.5px">读取审计库…</div></div>
+          <div class="kv"><span>默认鉴权策略</span><b>默认拒绝 · 需显式授权</b></div>
+          <div class="kv"><span>鉴权方式</span><b>Header <code>X-Principal</code></b></div>
+          <div class="kv"><span>超限行为</span><b><code>429</code> + Retry-After · 写审计</b></div>
+          <div class="kv"><span>调用日志库</span><b class="mono" id="api-audit-db">—</b></div>
+          <div class="note">配额与调用方均来自 <code>AccessAuditStore</code> 真实记录，无调用显示空态；鉴权/限流为策略声明，非运行指标。</div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <h3>版本与契约管理 <span class="sub-r">决策 6B</span></h3>
+          <div class="kv"><span>当前稳定版</span><b class="mono">v1 · 冻结</b></div>
+          <div class="kv"><span>契约载体</span><b>Arch.Contracts · DTO + 接口签名</b></div>
+          <div class="kv"><span>兼容策略</span><b>只增不删 · 废弃字段保留 2 个版本</b></div>
+          <div class="kv"><span>版本路由</span><b>URL 路径版本化（/api/v1、/api/v2）</b></div>
+          <div class="kv"><span>v2 状态</span><b><span class="badge b-gray">契约已冻结，实现待排期</span></b></div>
+          <div class="note">对外 API 与内部 Provider 扩展点分开管理：对外走版本化 HTTP 契约；对内（<code>IOcrEngine</code> / <code>IVersionPolicy</code> 等）走依赖注入，不暴露到网络层。</div>
+        </div>
+        <div class="card">
+          <h3>调用概览 <span class="sub-r" id="api-overview-sub">真实访问审计统计</span></h3>
+          <div class="grid g3">
+            <div class="kpi c-blue"><div class="lbl">总调用</div><div class="num" id="api-total">—</div><div class="foot">放行 <b id="api-allowed">—</b></div></div>
+            <div class="kpi c-green"><div class="lbl">放行率</div><div class="num" id="api-pass-rate">—</div><div class="foot">默认拒绝策略</div></div>
+            <div class="kpi c-amber"><div class="lbl">拒绝/限流</div><div class="num" id="api-denied">—</div><div class="foot">占比 <b id="api-denied-rate">—</b></div></div>
+          </div>
+          <h3 style="margin-top:18px">端点实时探测 <button class="btn sm" id="api-probe" style="margin-left:6px">立即探测</button></h3>
+          <div id="api-endpoints" style="font-size:11.5px;color:var(--muted)">点击下方「立即探测」对真实端点发请求并记录响应码与耗时…</div>
+          <div class="note">调用数据来自审计库真实记录；端点状态由本机实际 HTTP 请求探测，无缓存、不编造响应码。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 模块架构 ============ -->
+    <div class="content" id="arch">
+      <div class="page-head"><div><h1>模块架构</h1><p>7+1 个工程，按可独立部署 / 可独立验证划界</p></div><span class="tag">决策 5A · 维持 7+1</span></div>
+      <div class="grid g21">
+        <div class="card">
+          <h3>分层拓扑</h3>
+          <div class="topo">
+            <div class="tlayer"><span class="lv">L4 接口</span><span class="chip">Mod.Api · 对外只读 API / 自检页 / CLI</span></div>
+            <div class="tlayer"><span class="lv">L3 编排</span><span class="chip">Mod.Scheduler · 调度/断点</span><span class="chip">Mod.Archive · 归档/人工队列</span><span class="chip">Mod.Audit · 审计/报表</span></div>
+            <div class="tlayer"><span class="lv">L2 能力</span><span class="chip v">Mod.Recognition · 分类|拆分|定位|OCR|解析</span></div>
+            <div class="tlayer"><span class="lv">L1 基础</span><span class="chip">Mod.Ingest · 扫描/归口/去重</span></div>
+            <div class="tlayer"><span class="lv">L0 契约</span><span class="chip g">Arch.Contracts · DTO + 接口（预留载体）</span></div>
+            <div class="tlayer"><span class="lv">独立</span><span class="chip v">Ocr.Service · Python / PaddleOCR</span><span style="font-size:10px;color:var(--muted)">↕ HTTP 本地回环 · 随整套包部署</span></div>
+          </div>
+          <div class="note">按决策 <b>5A</b>，沿用 V2 划分。上层依赖下层、跨模块只经契约层通信；识别链路合并为单模块、内部 5 个 Provider 可插拔，兼顾工程数量与独立验证。</div>
+        </div>
+        <div class="card">
+          <h3>接口预留清单 <span class="sub-r">决策 6B</span></h3>
+          <table><thead><tr><th>模块</th><th>预留扩展点</th></tr></thead><tbody>
+            <tr><td>Ingest</td><td>IHashPolicy / IGovernanceRule</td></tr>
+            <tr><td>Recognition</td><td>IOcrEngine / ITemplateProvider</td></tr>
+            <tr><td>Scheduler</td><td>IRetryPolicy / ICheckpointStore</td></tr>
+            <tr><td>Archive</td><td>INamingRule / IVersionPolicy</td></tr>
+            <tr><td>Audit</td><td>IAuditSink</td></tr>
+          </tbody></table>
+          <div class="note">接口冻结 + 版本化 + Adapter 兼容；只预留「确定会变」的维度，避免过度设计（风险 E-B）。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>已固化的六项决策</h3>
+        <table><thead><tr><th>决策</th><th>选择</th><th>落地位置</th></tr></thead><tbody>
+          <tr><td>1 · 人工容量与自动化率</td><td><span class="badge b-info">B 分层处理</span></td><td>批次策略 / 待确认队列优先级</td></tr>
+          <tr><td>2 · 版本候选判定</td><td><span class="badge b-info">B 半自动推荐 + 人工终裁</span></td><td>版本候选详情 / IVersionPolicy</td></tr>
+          <tr><td>3 · 源目录只读</td><td><span class="badge b-info">A 只读账号</span></td><td>服务自检 / 资产库安全标识</td></tr>
+          <tr><td>4 · 磁盘将满动作</td><td><span class="badge b-info">B 自动停收 + 告警</span></td><td>容量与保护策略</td></tr>
+          <tr><td>5 · 模块粒度</td><td><span class="badge b-info">A 维持 7+1</span></td><td>模块架构拓扑</td></tr>
+          <tr><td>6 · OCR 引擎路线</td><td><span class="badge b-info">B 预留接口单实现</span></td><td>Provider 三态 / IOcrEngine</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <!-- ============ 部署向导 ============ -->
+    <div class="content" id="deploy">
+      <div class="page-head"><div><h1>Windows 傻瓜式部署向导</h1><p>交付一个绿色安装包，双击 4 个 bat 完成全部部署，目标机零运行时依赖</p></div><span class="tag">生成安装包 · DrawingArchiveHub-Setup</span></div>
+      <div class="grid g21">
+        <div class="card">
+          <h3>安装流程（4 个一键脚本）</h3>
+          <div class="steps">
+            <div class="step done"><div class="sn">✓</div><div class="sc"><b>①一键安装.bat</b><p>端口预检 → 建四类目录 → 初始化 SQLite → 释放内置 Python 与模型 → 写默认配置 → 建桌面快捷方式</p></div></div>
+            <div class="step done"><div class="sn">✓</div><div class="sc"><b>②一键启动.bat</b><p>先启 OCR 等待 /health 就绪 → 再启主服务 → 自动打开自检页 <code>http://localhost:5000/healthz</code></p></div></div>
+            <div class="step done"><div class="sn">✓</div><div class="sc"><b>③一键自检.bat</b><p>检查全组件 → 识别内置样例图 → 跑样例 PDF 端到端 → 输出一页式结果</p></div></div>
+            <div class="step"><div class="sn">4</div><div class="sc"><b>④一键卸载.bat</b><p>停服务 → 移除服务注册 → 删快捷方式；<code>data/</code> 与 <code>config/</code> 默认保留</p></div></div>
+          </div>
+          <div class="note">可选「安装为Windows服务.bat」用 NSSM 注册开机自启 + 失败重启，满足长期无人值守。主服务自包含发布、OCR 内置 Python 与模型，目标机无需装任何运行时。</div>
+        </div>
+        <div class="card">
+          <h3>安装包内容</h3>
+          <div class="kv"><span>主服务</span><b>app/ · 自包含发布</b></div>
+          <div class="kv"><span>OCR 服务</span><b>ocr-service/ · 内置 Python+模型</b></div>
+          <div class="kv"><span>配置</span><b>config/ · 2 个文件</b></div>
+          <div class="kv"><span>数据</span><b>data/ · 独立于程序目录</b></div>
+          <div class="kv"><span>样本</span><b>samples/ · 自检样例</b></div>
+          <div class="kv"><span>依赖安装</span><b>零（免运行时）</b></div>
+          <div class="kv"><span>升级策略</span><b>仅覆盖程序目录，不丢数据</b></div>
+          <div class="note">按风险分析「工程风险」，<code>data/</code> 与 <code>config/</code> 独立于程序目录，避免卸载/升级误删资产（风险 E-F）。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 数据接入 ============ -->
+    <div class="content" id="ingest">
+      <div class="proto-banner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c2571b" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span>本页调用真实扫描接口 <code>POST /api/ingest/scan</code>，本地目录 / SMB / HTTP 三类来源<b>全程只读</b>，不修改源文件。</span>
+        <span class="pill">S1 / S2 真链路</span>
+      </div>
+      <div class="page-head"><div><h1>数据接入</h1><p>客户库 → 真实来源地址 · 三类来源只读扫描 · 五类盘点输出 · 自动归口</p></div><span class="tag">Mod.Ingest · 真实调用</span></div>
+
+      <div class="card" style="margin-bottom:14px">
+        <h3>客户库 <span class="sub-r" id="lib-sub">每个客户一个库，库下挂多个真实来源地址</span></h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <input type="text" id="lib-name" placeholder="客户库名，如 a客户" style="flex:1;min-width:160px;padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px">
+          <select id="lib-type" style="padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px"><option>旧图</option><option>新增</option><option>混乱资料</option></select>
+          <input type="text" id="lib-strategy" placeholder="处理策略（可选）" style="flex:1;min-width:140px;padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px">
+          <button class="btn primary" id="lib-add">新建客户库</button>
+          <button class="btn" id="lib-refresh">刷新</button>
+        </div>
+        <div id="lib-tree" style="font-size:12px;color:var(--muted)">读取中…</div>
+        <div class="note" style="margin-top:10px">对应结构设计：<b>库 → 真实地址列表</b>。库建好后，用下方「扫描来源」保存路径；源目录全程只读。</div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <h3>扫描来源 <span class="sub-r">选择类型后填写来源参数</span></h3>
+        <div class="field" style="margin-bottom:10px">
+          <label>来源类型</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ing-kind active" data-kind="local">本地目录</button>
+            <button class="btn ing-kind" data-kind="smb">网络共享 (UNC)</button>
+            <button class="btn ing-kind" data-kind="http">HTTP 索引</button>
+          </div>
+        </div>
+        <div class="field">
+          <label id="ing-path-label">本地路径</label>
+          <input type="text" id="ing-path" style="flex:1;padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px" placeholder="D:\\图纸目录">
+        </div>
+        <div class="field" id="ing-staging-field" style="display:none">
+          <label>中转目录</label>
+          <input type="text" id="ing-staging" value="data/http_staging" style="flex:1;padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px">
+        </div>
+        <div class="field">
+          <label>任务类型</label>
+          <select id="ing-source-type" style="padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px">
+            <option>旧图</option><option>新增</option><option>混乱资料</option>
+          </select>
+          <label style="margin-left:10px">所属客户库</label>
+          <select id="ing-library" style="padding:7px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px"><option value="">未归库</option></select>
+          <button class="btn" id="ing-save">保存路径</button>
+          <button class="btn primary" id="ing-run">开始扫描</button>
+          <button class="btn primary" id="ing-dispatch" style="margin-left:auto">扫描并接入调度</button>
+        </div>
+        <div class="note" id="ing-hint">本地目录：仅纳入 PDF，逐文件做「扩展名 + %PDF- 文件头」双重校验，损坏文件跳过并记录。</div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <h3>已保存来源 <span class="sub-r" id="saved-sub">路径持久化 · 刷新不丢</span></h3>
+        <div id="saved-list" style="font-size:12px;color:var(--muted)">读取中…</div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn" id="task-run">执行待处理任务（真 OCR + 图号核验 + 归档）</button>
+          <span class="sub-r" id="task-stamp">—</span>
+        </div>
+        <div style="max-height:220px;overflow:auto;margin-top:12px"><table id="task-table"><thead><tr><th>批次</th><th>来源</th><th>客户</th><th>状态</th><th>结果</th></tr></thead><tbody></tbody></table></div>
+      </div>
+
+      <div id="ing-result" style="display:none">
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="card kpi c-blue"><div class="lbl">文件清单</div><div class="num" id="ing-kpi-files">0</div><div class="foot">通过双重校验的文件数</div></div>
+          <div class="card kpi c-green"><div class="lbl">总体积</div><div class="num" id="ing-kpi-bytes">0</div><div class="foot">只读元信息 · 不复制源文件</div></div>
+          <div class="card kpi c-amber"><div class="lbl">重复组</div><div class="num" id="ing-kpi-dups">0</div><div class="foot">按 SHA-256 分组</div></div>
+          <div class="card kpi c-violet"><div class="lbl">未归口</div><div class="num" id="ing-kpi-unassigned">0</div><div class="foot">转人工确认 · 不自动归类</div></div>
+        </div>
+        <div class="grid g21" style="margin-bottom:14px">
+          <div class="card">
+            <h3>文件清单 <span class="sub-r" id="ing-entries-sub">—</span></h3>
+            <div style="max-height:320px;overflow:auto"><table id="ing-entries-table"><thead><tr><th>路径</th><th>归口</th><th>客户类型</th><th>大小</th><th>状态</th></tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="card">
+            <h3>归口结果 <span class="sub-r">五类输出 ④</span></h3>
+            <div id="ing-governance" style="display:flex;flex-direction:column;gap:9px"></div>
+            <h3 style="margin-top:18px">目录画像</h3>
+            <div id="ing-profiles"></div>
+          </div>
+        </div>
+        <div class="grid g2" style="margin-bottom:14px">
+          <div class="card">
+            <h3>重复组 <span class="sub-r">五类输出 ② · SHA-256 相同</span></h3>
+            <div style="max-height:260px;overflow:auto"><table id="ing-dups-table"><thead><tr><th>SHA-256</th><th>文件数</th><th>路径</th></tr></thead><tbody></tbody></table></div>
+          </div>
+          <div class="card">
+            <h3>版本候选组 <span class="sub-r">五类输出 ③ · 同名但内容不同</span></h3>
+            <div style="max-height:260px;overflow:auto"><table id="ing-versions-table"><thead><tr><th>基名</th><th>路径</th><th>不同哈希</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <h3>未归口清单 <span class="sub-r">五类输出 ⑤</span></h3>
+            <div id="ing-unassigned" style="font-size:11.5px;line-height:1.8"></div>
+          </div>
+          <div class="card">
+            <h3>错误 / 跳过 <span class="sub-r">损坏文件逐项记录，不中断整批</span></h3>
+            <div id="ing-errors" style="font-size:11.5px;line-height:1.8"></div>
+          </div>
+        </div>
+        <div class="note" id="ing-scanned-at" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>单 PDF 自动归口入库 <span class="sub-r">单页直接入库 · 多页拆成单页逐页识别 · 命中图号保留、其余丢弃</span></h3>
+        <div class="proto-banner" style="margin:2px 0 12px;background:linear-gradient(90deg,rgba(47,139,90,.12),rgba(194,87,27,.08))">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f8b5a" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+          <span>上传单个 PDF → 逐页识别图纸号 → 与 <b id="auto-ref-csv">客户图号参考库</b> 比对命名格式 → 命中页按图号归档进资产库，其余页丢弃。全程真实 OCR。</span>
+          <span class="pill" id="auto-ref-pill">参考库加载中…</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+          <input type="file" id="auto-file" accept=".pdf,application/pdf" hidden>
+          <button class="btn" id="auto-pick" style="flex:1;min-width:200px;text-align:left;padding:9px 12px" >选择 PDF（单页 / 多页均可）</button>
+          <input type="text" id="auto-batch" placeholder="批次号（可选）" style="padding:8px 10px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px;width:150px">
+          <button class="btn primary" id="auto-run" disabled style="padding:9px 18px">自动归口入库</button>
+        </div>
+        <div class="note" id="auto-hint">仅接受 PDF（按文件头校验）。单页直接识别归档；多页拆成单页后逐页扫描，图号命中客户 CSV 命名格式的页保留归档，非图纸页丢弃。拆分页为光栅化 PDF，原始矢量层不保留。</div>
+        <div id="auto-result" style="display:none;margin-top:14px">
+          <div class="grid g4" style="margin-bottom:14px">
+            <div class="card kpi c-blue"><div class="lbl">总页数</div><div class="num" id="auto-kpi-pages">0</div><div class="foot">拆分后的单页数</div></div>
+            <div class="card kpi c-green"><div class="lbl">保留归档</div><div class="num" id="auto-kpi-kept">0</div><div class="foot">图号命中 · 已入库</div></div>
+            <div class="card kpi c-amber"><div class="lbl">丢弃</div><div class="num" id="auto-kpi-discarded">0</div><div class="foot">非图纸页 · 未入库</div></div>
+            <div class="card kpi c-violet"><div class="lbl">批次</div><div class="num" style="font-size:18px" id="auto-kpi-batch">—</div><div class="foot" id="auto-kpi-time">—</div></div>
+          </div>
+          <div class="card">
+            <h3>逐页判定明细 <span class="sub-r" id="auto-root">—</span></h3>
+            <div style="max-height:360px;overflow:auto"><table id="auto-detail-table"><thead><tr><th>页</th><th>图纸号</th><th>格式命中</th><th>核验</th><th>判定</th><th>归档路径</th></tr></thead><tbody></tbody></table></div>
+            <div class="note" id="auto-note"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="rv-preview" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.86);align-items:center;justify-content:center;padding:16px">
+  <div style="max-width:96vw;max-height:94vh;text-align:center">
+    <img id="rv-preview-img" alt="图纸放大预览" style="max-width:96vw;max-height:84vh;object-fit:contain;display:block;border-radius:6px;background:#fff">
+    <div id="rv-preview-cap" style="color:#ddd;font-size:12px;margin-top:8px"></div>
+    <button class="btn" id="rv-preview-close" style="margin-top:8px">关闭</button>
+  </div>
+</div>
+
+<script>
+/* ===== 配置：服务托管用同源；本地直开用 ?ocr_port= 或 localStorage，默认 8811 ===== */
+const OCR_HOST = (location.hostname === '127.0.0.1' || location.hostname === 'localhost' || location.protocol === 'file:')
+  ? '127.0.0.1' : location.hostname;
+const _validPort = v => /^\d{1,5}$/.test(String(v || '')) && +v > 0 && +v < 65536;
+const _urlPort = new URLSearchParams(location.search).get('ocr_port');
+let _storedPort = '';
+try { _storedPort = localStorage.getItem('ocr_port') || ''; } catch (e) {}
+const OCR_PORT = _validPort(_urlPort) ? _urlPort : (_validPort(_storedPort) ? _storedPort : '8811');
+try { if (_validPort(_urlPort)) localStorage.setItem('ocr_port', _urlPort); } catch (e) {}
+/* 根路径由 OCR 服务返回时注入 window.__OCR_SERVICE_PORT__；预览服务/文件直开走配置端口 */
+const OCR_BASE = window.__OCR_SERVICE_PORT__ ? location.origin : 'http://' + OCR_HOST + ':' + OCR_PORT;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const titles={dash:'总览看板',ingest:'数据接入',work:'OCR 工作台',review:'人工确认',archive:'图纸资产库',pipeline:'处理链路',flow:'流程编辑器',health:'服务自检',api:'API 接口管理',arch:'模块架构',deploy:'部署向导'};
+
+/* ===== 导航切换 ===== */
+document.querySelectorAll('#nav a').forEach(a=>{
+  a.addEventListener('click',()=>{
+    const p=a.dataset.page;
+    document.querySelectorAll('#nav a').forEach(x=>x.classList.remove('active'));
+    a.classList.add('active');
+    document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
+    document.getElementById(p).classList.add('active');
+    document.getElementById('crumb').textContent=titles[p];
+    window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(()=>document.querySelectorAll('#'+p+' .bar i').forEach(i=>{const w=i.style.width;i.style.width='0';requestAnimationFrame(()=>i.style.width=w)}),50);
+    if(p==='dash'){loadDashboard();loadBatchProgress();loadReviewQueue();loadQualityReport();}
+    if(p==='ingest'){loadLibraries();loadSavedSources();loadTasks();}
+    if(p==='archive'){loadArchiveDocs();}
+    if(p==='pipeline'){loadSystemStatus();}
+    if(p==='flow'){loadFlowDefinition();}
+    if(p==='health'){runSelfCheck();loadOpsSnapshot();loadSystemStatus();}
+    if(p==='api'){loadSystemStatus();}
+    if(p==='review'){loadReviewQueue();loadQualityReport();}
+  });
+});
+window.addEventListener('load',()=>{
+  setTimeout(()=>document.querySelectorAll('#dash .bar i').forEach(i=>i.style.width=i.style.width),200);
+  $('svc-url').textContent = OCR_BASE;
+  probeService();
+  loadDashboard();
+  loadBatchProgress();
+  loadReviewQueue();
+  loadQualityReport();
+  loadOpsSnapshot();
+  loadLibraries();
+  loadSavedSources();
+  loadTasks();
+  loadArchiveDocs();
+  loadSystemStatus();
+});
+
+/* ===== 流程编辑器：OA 流程图画布 + 节点/分支定义读写 ===== */
+let flowDoc=null;
+let flowMode='select';
+let flowLinkFrom=null;
+let flowSelected={type:null,index:-1};
+let flowDrag=null;
+const FLOW_KINDS=['start','process','decision','note','end'];
+const FLOW_SVG_NS='http://www.w3.org/2000/svg';
+const FLOW_SIZE={start:[132,52],process:[168,58],decision:[176,86],note:[190,50],end:[132,52]};
+const FLOW_FILL={start:'#f28c68',process:'#4c84d4',decision:'#5a90dc',note:'#ffffff',end:'#3f9a72'};
+
+function svgEl(tag,attrs){
+  const el=document.createElementNS(FLOW_SVG_NS,tag);
+  Object.entries(attrs||{}).forEach(([k,v])=>{if(v!==null&&v!==undefined) el.setAttribute(k,String(v));});
+  return el;
+}
+function flowNodeById(id){return (flowDoc?.nodes||[]).find(n=>n.id===id)||null;}
+function flowBounds(n){
+  const [w,h]=FLOW_SIZE[n.kind]||FLOW_SIZE.process;
+  return {cx:Number(n.x)||700,cy:Number(n.y)||400,w,h,id:n.id,kind:n.kind};
+}
+function flowKindLabel(kind){const l=flowDoc?.kind_labels||{};return l[kind]||kind;}
+function flowWrapTitle(title,maxChars){
+  const chars=Array.from(String(title||''));
+  if(chars.length<=maxChars) return [chars.join('')];
+  const out=[chars.slice(0,maxChars).join(''),chars.slice(maxChars,maxChars*2).join('')];
+  if(chars.length>maxChars*2) out[1]=out[1].slice(0,Math.max(0,maxChars-1))+'…';
+  return out;
+}
+function flowAnchor(node,tx,ty){
+  const dx=tx-node.cx,dy=ty-node.cy;
+  if(!dx&&!dy) return {x:node.cx+node.w/2,y:node.cy,side:'R'};
+  if(Math.abs(dx)/(node.w/2)>=Math.abs(dy)/(node.h/2)){
+    const side=dx>=0?'R':'L';
+    return {x:node.cx+(side==='R'?node.w/2:-node.w/2),y:node.cy,side};
+  }
+  const side=dy>=0?'B':'T';
+  return {x:node.cx,y:node.cy+(side==='B'?node.h/2:-node.h/2),side};
+}
+function flowEdgePath(a,b){
+  if(a.id===b.id){
+    const top=a.cy-a.h/2-26;
+    return 'M '+(a.cx-32)+' '+(a.cy-a.h/2)+' V '+top+' H '+(a.cx+32)+' V '+(a.cy-a.h/2);
+  }
+  const pa=flowAnchor(a,b.cx,b.cy),pb=flowAnchor(b,a.cx,a.cy);
+  if((pa.side==='R'&&pb.side==='L')||(pa.side==='L'&&pb.side==='R')){
+    const mx=(pa.x+pb.x)/2;
+    return 'M '+pa.x+' '+pa.y+' H '+mx+' V '+pb.y+' H '+pb.x;
+  }
+  if((pa.side==='T'&&pb.side==='B')||(pa.side==='B'&&pb.side==='T')){
+    const my=(pa.y+pb.y)/2;
+    return 'M '+pa.x+' '+pa.y+' V '+my+' H '+pb.x+' V '+pb.y;
+  }
+  if(pa.side==='R'||pa.side==='L') return 'M '+pa.x+' '+pa.y+' H '+pb.x+' V '+pb.y;
+  return 'M '+pa.x+' '+pa.y+' V '+pb.y+' H '+pb.x;
+}
+function flowSvgPoint(evt){
+  const svg=$('flow-canvas');
+  const pt=svg.createSVGPoint();pt.x=evt.clientX;pt.y=evt.clientY;
+  const m=svg.getScreenCTM();return m?pt.matrixTransform(m.inverse()):{x:0,y:0};
+}
+function setFlowMode(mode){
+  flowMode=mode;flowLinkFrom=null;
+  $('flow-select-mode').classList.toggle('primary',mode==='select');
+  $('flow-link-mode').classList.toggle('primary',mode==='link');
+  $('flow-mode-hint').textContent=mode==='link'
+    ?'连线模式：依次点击起点节点和终点节点；ESC 取消'
+    :'选择 / 移动：拖拽节点调整位置，点击节点或箭头可选中';
+  renderFlowCanvas();
+}
+function renderFlowCanvas(){
+  const edgeLayer=$('flow-edges'),nodeLayer=$('flow-nodes');
+  if(!edgeLayer||!nodeLayer) return;
+  edgeLayer.textContent='';nodeLayer.textContent='';
+  const nodes=flowDoc?.nodes||[],edges=flowDoc?.edges||[];
+  $('flow-meta').textContent=nodes.length+' 节点 · '+edges.length+' 分支';
+  edges.forEach((e,i)=>{
+    const a=flowNodeById(e.from),b=flowNodeById(e.to);
+    if(!a||!b) return;
+    const d=flowEdgePath(flowBounds(a),flowBounds(b));
+    const isSel=flowSelected.type==='edge'&&flowSelected.index===i;
+    const path=svgEl('path',{d,fill:'none',stroke:isSel?'#c28a1b':'#7f8b9a','stroke-width':isSel?2.6:1.6,'marker-end':'url(#oa-arrow)','stroke-linejoin':'round'});
+    edgeLayer.appendChild(path);
+    const label=String(e.label||'');
+    if(label.trim()){
+      const p=path.getPointAtLength(path.getTotalLength()/2);
+      const w=Math.max(30,Array.from(label).length*12+14);
+      edgeLayer.appendChild(svgEl('rect',{x:p.x-w/2,y:p.y-11,width:w,height:22,rx:5,fill:'#ffffff',stroke:'#dfe5ec'}));
+      const t=svgEl('text',{x:p.x,y:p.y,'text-anchor':'middle','dominant-baseline':'central','font-size':11,fill:'#5b6775'});
+      t.textContent=label;edgeLayer.appendChild(t);
+    }
+    const hit=svgEl('path',{d,fill:'none',stroke:'transparent','stroke-width':13,class:'oa-edge-hit'});
+    hit.addEventListener('click',ev=>{ev.stopPropagation();flowSelected={type:'edge',index:i};setFlowMode('select');renderFlowCanvas();});
+    edgeLayer.appendChild(hit);
+  });
+  nodes.forEach((n,i)=>{
+    const b=flowBounds(n),isSel=flowSelected.type==='node'&&flowSelected.index===i;
+    const g=svgEl('g',{class:'oa-node',transform:'translate('+b.cx+','+b.cy+')'});
+    const title=svgEl('title');title.textContent=(n.title||n.id)+'｜'+flowKindLabel(n.kind)+(n.desc?'｜'+n.desc:'');g.appendChild(title);
+    if(isSel) g.appendChild(svgEl('rect',{x:-b.w/2-6,y:-b.h/2-6,width:b.w+12,height:b.h+12,rx:10,fill:'none',stroke:'#c28a1b','stroke-width':2,'stroke-dasharray':'5 4'}));
+    if(n.kind==='decision'){
+      g.appendChild(svgEl('polygon',{points:'0,'+(-b.h/2)+' '+b.w/2+',0 0,'+b.h/2+' '+(-b.w/2)+',0',fill:FLOW_FILL.decision,stroke:'#3f74bd','stroke-width':1.2}));
+    }else if(n.kind==='start'||n.kind==='end'){
+      g.appendChild(svgEl('rect',{x:-b.w/2,y:-b.h/2,width:b.w,height:b.h,rx:b.h/2,fill:FLOW_FILL[n.kind],stroke:'rgba(0,0,0,.08)'}));
+    }else if(n.kind==='note'){
+      g.appendChild(svgEl('rect',{x:-b.w/2,y:-b.h/2,width:b.w,height:b.h,rx:5,fill:'#ffffff',stroke:'#98a4b3','stroke-width':1.4,'stroke-dasharray':'5 3'}));
+    }else{
+      g.appendChild(svgEl('rect',{x:-b.w/2,y:-b.h/2,width:b.w,height:b.h,rx:7,fill:FLOW_FILL.process,stroke:'#3f74bd','stroke-width':1.2}));
+    }
+    const lines=flowWrapTitle(n.title||n.id,n.kind==='decision'?8:11);
+    lines.forEach((line,j)=>{
+      const t=svgEl('text',{x:0,y:(lines.length===1?4:-5+j*15),'text-anchor':'middle','font-size':12,'font-weight':600,fill:n.kind==='note'?'#2b3a4d':'#ffffff'});
+      t.textContent=line;g.appendChild(t);
+    });
+    const sub=svgEl('text',{x:0,y:b.h/2-5,'text-anchor':'middle','font-size':9,fill:n.kind==='note'?'#7a8797':'rgba(255,255,255,.82)'});
+    sub.textContent=flowKindLabel(n.kind);g.appendChild(sub);
+    g.addEventListener('pointerdown',ev=>flowNodePointerDown(ev,i));
+    g.addEventListener('click',ev=>flowNodeClick(ev,i));
+    nodeLayer.appendChild(g);
+  });
+}
+function flowNodePointerDown(evt,index){
+  if(flowMode==='link'||!flowDoc?.nodes[index]) return;
+  evt.preventDefault();
+  const p=flowSvgPoint(evt),n=flowDoc.nodes[index];
+  flowSelected={type:'node',index};
+  flowDrag={index,startX:p.x,startY:p.y,nodeX:Number(n.x)||700,nodeY:Number(n.y)||400,moved:false};
+  renderFlowCanvas();
+  window.addEventListener('pointermove',flowPointerMove);
+  window.addEventListener('pointerup',flowPointerUp,{once:true});
+}
+function flowPointerMove(evt){
+  if(!flowDrag||!flowDoc?.nodes[flowDrag.index]) return;
+  const p=flowSvgPoint(evt),dx=p.x-flowDrag.startX,dy=p.y-flowDrag.startY;
+  if(Math.abs(dx)+Math.abs(dy)>2) flowDrag.moved=true;
+  const n=flowDoc.nodes[flowDrag.index];
+  n.x=Math.round(Math.max(50,Math.min(1350,flowDrag.nodeX+dx)));
+  n.y=Math.round(Math.max(45,Math.min(775,flowDrag.nodeY+dy)));
+  renderFlowCanvas();
+}
+function flowPointerUp(){
+  window.removeEventListener('pointermove',flowPointerMove);
+  if(!flowDrag) return;
+  flowDrag=null;renderFlowEditor();
+}
+function flowNodeClick(evt,index){
+  evt.stopPropagation();
+  if(flowMode==='link'&&flowDoc){
+    const from=flowDoc.nodes[flowLinkFrom];
+    if(!from){flowLinkFrom=index;$('flow-mode-hint').textContent='已选起点：'+(flowDoc.nodes[index]?.title||'')+'，请点击终点节点';return;}
+    if(from.id!==flowDoc.nodes[index].id){
+      flowDoc.edges.push({from:from.id,to:flowDoc.nodes[index].id,label:''});
+      flowSelected={type:'edge',index:flowDoc.edges.length-1};
+    }
+    setFlowMode('select');renderFlowEditor();return;
+  }
+  flowSelected={type:'node',index};renderFlowCanvas();
+}
+function flowDeleteSelected(){
+  if(!flowDoc) return;
+  if(flowSelected.type==='node'){
+    const id=flowDoc.nodes[flowSelected.index]?.id;
+    flowDoc.nodes.splice(flowSelected.index,1);
+    flowDoc.edges=flowDoc.edges.filter(e=>e.from!==id&&e.to!==id);
+  }else if(flowSelected.type==='edge'){
+    flowDoc.edges.splice(flowSelected.index,1);
+  }else{$('flow-mode-hint').textContent='请先点击一个节点或箭头';return;}
+  flowSelected={type:null,index:-1};renderFlowCanvas();renderFlowEditor();
+}
+function flowNodeOptions(selected){
+  return (flowDoc?.nodes||[]).map(n=>'<option value="'+esc(n.id)+'"'+(n.id===selected?' selected':'')+'>'+esc(n.title||n.id)+'</option>').join('');
+}
+function renderFlowEditor(){
+  const d=flowDoc||{},nodes=d.nodes||[],edges=d.edges||[],labels=d.kind_labels||{};
+  $('flow-node-count').textContent=nodes.length+' 个节点';
+  $('flow-node-rows').innerHTML=nodes.map((n,i)=>'<tr data-idx="'+i+'" data-id="'+esc(n.id)+'">'+
+    '<td class="mono" style="font-size:10px">'+esc(n.id)+'</td>'+
+    '<td><select class="btn" data-f="kind" style="width:100%">'+FLOW_KINDS.map(k=>'<option value="'+k+'"'+(n.kind===k?' selected':'')+'>'+esc(labels[k]||k)+'</option>').join('')+'</select></td>'+
+    '<td><input class="btn" data-f="title" value="'+esc(n.title)+'" style="width:100%"></td>'+
+    '<td><input class="btn" data-f="x" type="number" value="'+Number(n.x||700)+'" style="width:100%"></td>'+
+    '<td><input class="btn" data-f="y" type="number" value="'+Number(n.y||400)+'" style="width:100%"></td>'+
+    '<td><input class="btn" data-f="desc" value="'+esc(n.desc||'')+'" style="width:100%"></td>'+
+    '<td><button class="btn sm" data-del-node="'+i+'">删</button></td></tr>').join('')||'<tr><td colspan="7" style="color:var(--muted);text-align:center">无节点</td></tr>';
+  $('flow-edge-count').textContent=edges.length+' 条分支';
+  $('flow-edge-rows').innerHTML=edges.map((e,i)=>'<tr data-idx="'+i+'">'+
+    '<td><select class="btn" data-f="from" style="width:100%">'+flowNodeOptions(e.from)+'</select></td>'+
+    '<td><select class="btn" data-f="to" style="width:100%">'+flowNodeOptions(e.to)+'</select></td>'+
+    '<td><input class="btn" data-f="label" value="'+esc(e.label||'')+'" style="width:100%"></td>'+
+    '<td><button class="btn sm" data-del-edge="'+i+'">删</button></td></tr>').join('')||'<tr><td colspan="4" style="color:var(--muted);text-align:center">无分支</td></tr>';
+}
+function flowNum(value,fallback){const n=Number(value);return Number.isFinite(n)?n:fallback;}
+function collectFlowDefinition(){
+  const oldNodes=flowDoc?.nodes||[];
+  const nodes=[...$('flow-node-rows').querySelectorAll('tr[data-idx]')].map((tr,i)=>{
+    const prev=oldNodes[i]||{};
+    return {
+      id:tr.dataset.id,
+      kind:tr.querySelector('[data-f="kind"]').value,
+      title:tr.querySelector('[data-f="title"]').value.trim(),
+      x:flowNum(tr.querySelector('[data-f="x"]').value,prev.x||700),
+      y:flowNum(tr.querySelector('[data-f="y"]').value,prev.y||400),
+      desc:tr.querySelector('[data-f="desc"]').value.trim(),
+    };
+  });
+  const edges=[...$('flow-edge-rows').querySelectorAll('tr[data-idx]')].map(tr=>({
+    from:tr.querySelector('[data-f="from"]').value,
+    to:tr.querySelector('[data-f="to"]').value,
+    label:tr.querySelector('[data-f="label"]').value.trim(),
+  }));
+  return {version:flowDoc?.version||1,source:flowDoc?.source||'自定义流程',nodes,edges};
+}
+async function loadFlowDefinition(){
+  try{
+    const r=await fetch(OCR_BASE+'/api/flow/definition',{cache:'no-store'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    flowDoc=d;flowSelected={type:null,index:-1};flowLinkFrom=null;
+    renderFlowCanvas();renderFlowEditor();
+    $('flow-src').textContent=(d.saved?'本地定义':'文档默认')+' · '+esc(d.file||'');
+    $('flow-hint').textContent=d.updated_at?('保存于 '+d.updated_at):'尚未保存，当前显示文档默认流程';
+  }catch(e){
+    $('flow-hint').textContent='读取失败：'+e.message;
+    $('flow-hint').style.color='var(--danger)';
+  }
+}
+async function flowRequest(url,options){
+  try{
+    const r=await fetch(OCR_BASE+url,options);
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    await loadFlowDefinition();
+    $('flow-hint').textContent='已保存 · '+(d.updated_at||'');
+    $('flow-hint').style.color='var(--muted)';
+  }catch(e){$('flow-hint').textContent='操作失败：'+e.message;$('flow-hint').style.color='var(--danger)';}
+}
+function flowAddNode(){
+  if(!flowDoc) return;
+  const seq=flowDoc.nodes.length+1;
+  flowDoc.nodes.push({id:'n'+(Date.now()%100000),kind:'process',title:'新节点 '+seq,desc:'',x:700+((flowDoc.nodes.length%4)-1)*210,y:400+((flowDoc.nodes.length%3)-1)*160});
+  flowSelected={type:'node',index:flowDoc.nodes.length-1};
+  setFlowMode('select');renderFlowEditor();
+}
+$('flow-select-mode').addEventListener('click',()=>setFlowMode('select'));
+$('flow-link-mode').addEventListener('click',()=>setFlowMode('link'));
+$('flow-canvas-add').addEventListener('click',flowAddNode);
+$('flow-del-selected').addEventListener('click',flowDeleteSelected);
+$('flow-canvas').addEventListener('click',()=>{if(!flowDrag){flowSelected={type:null,index:-1};renderFlowCanvas();}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&flowMode==='link'){setFlowMode('select');}});
+$('flow-node-add').addEventListener('click',flowAddNode);
+$('flow-edge-add').addEventListener('click',()=>{
+  if(!flowDoc||!flowDoc.nodes.length) return;
+  flowDoc.edges.push({from:flowDoc.nodes[0].id,to:flowDoc.nodes[flowDoc.nodes.length-1].id,label:''});
+  flowSelected={type:'edge',index:flowDoc.edges.length-1};renderFlowCanvas();renderFlowEditor();
+});
+$('flow-node-rows').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-del-node]');
+  if(!b||!flowDoc) return;
+  const id=flowDoc.nodes[Number(b.dataset.delNode)]?.id;
+  flowDoc.nodes.splice(Number(b.dataset.delNode),1);
+  flowDoc.edges=flowDoc.edges.filter(x=>x.from!==id&&x.to!==id);
+  flowSelected={type:null,index:-1};renderFlowCanvas();renderFlowEditor();
+});
+$('flow-edge-rows').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-del-edge]');
+  if(!b||!flowDoc) return;
+  flowDoc.edges.splice(Number(b.dataset.delEdge),1);
+  flowSelected={type:null,index:-1};renderFlowCanvas();renderFlowEditor();
+});
+$('flow-save').addEventListener('click',()=>{
+  const doc=collectFlowDefinition();
+  flowDoc={...flowDoc,...doc};
+  renderFlowCanvas();
+  flowRequest('/api/flow/definition',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc)});
+});
+$('flow-reset').addEventListener('click',()=>flowRequest('/api/flow/reset',{method:'POST'}));
+setFlowMode('select');
+
+/* ===== 系统实况：配置/队列/限速/API访问/最近痕迹/来源，全部真实运行时数据 ===== */
+let systemStatusCache=null;
+async function loadSystemStatus(){
+  try{
+    const r=await fetch(OCR_BASE+'/api/system/status',{cache:'no-store'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    systemStatusCache=d;
+    renderPipelineStatus(d);
+    renderHealthSources(d);
+    renderApiAccess(d);
+    return d;
+  }catch(e){
+    $('pipe-stamp').textContent='读取失败：'+e.message;
+    return null;
+  }
+}
+function renderPipelineStatus(d){
+  const c=d.config||{}, q=d.queue||{}, conc=d.concurrency||{};
+  if($('pipe-dpi')) $('pipe-dpi').textContent=c.dpi_default??'—';
+  if($('pipe-ocr')) $('pipe-ocr').textContent='引擎 '+esc(c.engine||'—')+(c.pdf_only?' · 仅 PDF':'');
+  if($('pipe-archive')) $('pipe-archive').textContent='按图号归档 · 已归档 '+((d.recent_runs||[]).length?'（见下）':'0')+' 条近期痕迹';
+  if($('pipe-stamp')) $('pipe-stamp').textContent='真实配置 · 引擎 '+esc(c.engine||'—')+' · PDF-only '+(c.pdf_only?'开':'关');
+  // Provider 三态：接 build_pipeline 真实默认实现
+  const pv=c.providers||{};
+  const label={classifier:'页面分类',locator:'图号区域定位',ocr:'OCR 引擎',parser:'零件号解析'};
+  const rows=Object.keys(label).map(k=>{
+    const impl=pv[k]||'—';
+    const disp=impl==='http'?'Real · HTTP/Paddle':(impl==='real'?'Real':esc(impl));
+    return '<tr><td>'+label[k]+'</td><td><span class="badge b-info">'+disp+'</span></td><td>Stub / Noop</td></tr>';
+  }).join('');
+  if($('provider-rows')) $('provider-rows').innerHTML=rows;
+  // 并发与限速：真实配置 + 队列
+  const byStatus=q.by_status||{};
+  const pending=byStatus.pending||0, running=byStatus.running||0, total=q.total||0;
+  if($('conc-max')) $('conc-max').textContent=(conc.max_concurrency??'—')+' 并发';
+  if($('conc-bar')) $('conc-bar').style.width=total?'100%':'0';
+  if($('conc-queue')) $('conc-queue').textContent=pending+' 待处理 / '+running+' 运行中（共 '+total+'）';
+  if($('queue-bar')) $('queue-bar').style.width=total?Math.round(pending/total*100)+'%':'0';
+  if($('conc-rate')) $('conc-rate').textContent='启用 · '+(conc.ingest_rate_per_min??'—')+' 任务/分（'+(conc.limiter_mode||'—')+'）';
+  // 最近处理痕迹：真实 OCR 运行日志
+  const runs=d.recent_runs||[];
+  const verdictLabel=v=>({'verified':'已核验','needs_review':'待复核','rejected':'已驳回'}[v]||(v||'—'));
+  if($('pipe-recent-rows')) $('pipe-recent-rows').innerHTML=runs.length
+    ? runs.map(x=>'<tr><td class="mono" title="'+esc(x.source_ref||'')+'">'+esc((x.source_ref||'—').split(/[\\/]/).slice(-1)[0])+'</td>'+
+        '<td class="mono">'+esc(x.part_number||'—')+'</td>'+
+        '<td>'+esc(verdictLabel(x.verdict))+'</td>'+
+        '<td class="mono">'+((x.elapsed_ms||0)>0?(Math.round(x.elapsed_ms/100)/10)+'s':'—')+'</td>'+
+        '<td>'+(x.ok?'<span class="badge b-ok">成功</span>':'<span class="badge b-danger">失败</span>')+'</td></tr>').join('')
+    : '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:14px">尚无运行痕迹 —— 执行识别/调度任务后显示真实记录</td></tr>';
+  if($('pipe-recent-sub')) $('pipe-recent-sub').textContent='真实 OCR 运行日志 · '+(runs.length?runs.length+' 条近期记录':'空态');
+}
+function renderHealthSources(d){
+  const srcs=d.sources||[];
+  if($('health-sources-desc')) $('health-sources-desc').textContent=srcs.length
+    ? srcs.length+' 个已保存来源 · '+srcs[0].path
+    : '尚无已保存来源（数据接入页可添加）';
+  if($('health-sources-right')) $('health-sources-right').innerHTML='<b style="color:var(--'+(srcs.length?'ok':'muted')+')">'+(srcs.length?'只读':'未配置')+'</b>';
+}
+function renderApiAccess(d){
+  const acc=d.api_access||{}, s=acc.stats||{}, list=acc.by_principal||[];
+  const total=s.total||0, allowed=s.allowed||0, denied=s.denied||0;
+  const rate=n=>total?Math.round(n/total*1000)/10+'%':'—';
+  if($('api-total')) $('api-total').textContent=total.toLocaleString('zh-CN');
+  if($('api-allowed')) $('api-allowed').textContent=allowed;
+  if($('api-pass-rate')) $('api-pass-rate').textContent=rate(allowed);
+  if($('api-denied')) $('api-denied').textContent=denied;
+  if($('api-denied-rate')) $('api-denied-rate').textContent=rate(denied);
+  if($('api-audit-db')) $('api-audit-db').textContent=acc.db||'—';
+  if($('api-principal-sub')) $('api-principal-sub').textContent=list.length?(list.length+' 个调用方 · 真实审计'):'暂无调用记录';
+  if($('api-principal-list')) $('api-principal-list').innerHTML=list.length
+    ? list.map(p=>'<div class="kv"><span class="mono">'+esc(p.principal)+'</span><b><span class="badge '+(p.denied?'b-warn':'b-ok')+'">'+(p.denied?'有拒绝':'正常')+'</span> '+p.total+' 次（放行 '+p.allowed+'）</b></div>').join('')
+    : '<div style="color:var(--muted);font-size:11.5px;padding:6px 0">审计库暂无调用记录 —— 对外 API 被调用后自动写入。</div>';
+}
+
+/* ===== API 端点实时探测：真实 HTTP 请求，记录状态码与耗时 ===== */
+const API_PROBE_ENDPOINTS=[
+  {path:'/health',label:'健康检查'}, {path:'/ready',label:'就绪探针'},
+  {path:'/api/dashboard/overview',label:'总览聚合'}, {path:'/api/batches/progress',label:'批次进度'},
+  {path:'/api/archive/docs',label:'归档检索'}, {path:'/api/review/queue',label:'确认队列'},
+  {path:'/api/quality/report',label:'质量报告'}, {path:'/api/system/status',label:'系统实况'},
+];
+async function probeApiEndpoints(){
+  const box=$('api-endpoints');
+  box.innerHTML='<div style="color:var(--muted)">正在探测 '+API_PROBE_ENDPOINTS.length+' 个真实端点…</div>';
+  const rows=await Promise.all(API_PROBE_ENDPOINTS.map(async ep=>{
+    const t0=performance.now();
+    try{
+      const r=await fetch(OCR_BASE+ep.path,{cache:'no-store'});
+      const ms=Math.round(performance.now()-t0);
+      const ok=r.ok;
+      return '<div class="kv"><span class="mono">'+esc(ep.path)+' <span class="sub-r">'+esc(ep.label)+'</span></span>'+
+        '<b><span class="badge '+(ok?'b-ok':'b-warn')+'">'+r.status+'</span> · '+ms+'ms</b></div>';
+    }catch(e){
+      return '<div class="kv"><span class="mono">'+esc(ep.path)+' <span class="sub-r">'+esc(ep.label)+'</span></span>'+
+        '<b><span class="badge b-danger">不可达</span></b></div>';
+    }
+  }));
+  box.innerHTML=rows.join('')+'<div class="note" style="margin-top:6px">探测时间 '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+' · 每次点击重新请求，无缓存。</div>';
+}
+if($('api-probe')) $('api-probe').addEventListener('click',probeApiEndpoints);
+document.addEventListener('DOMContentLoaded',()=>{ /* 端点探测按需触发，不预跑 */ });
+
+/* ===== 服务探测 ===== */
+async function probeService(){
+  try{
+    const t0=performance.now();
+    const r=await fetch(OCR_BASE+'/health',{cache:'no-store'});
+    const ms=Math.round(performance.now()-t0);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const eng=d.engine||{};
+    const ok=eng.status==='ok' && d.status==='ok';
+    $('svc-state').innerHTML='<span class="dot-s" style="background:'+(ok?'var(--ok)':'var(--warn)')+'"></span> '+(ok?'服务在线':'服务降级');
+    $('engine-tag').textContent='引擎：'+(eng.engine||'?')+(eng.model_loaded?' · 已加载':' · 未加载');
+    $('svc-state').dataset.ok = ok ? '1':'0';
+    const top=$('top-ocr');
+    if(top) top.innerHTML='<span class="dot" style="background:'+(ok?'var(--ok)':'var(--warn)')+'"></span>OCR '+(ok?'正常':'降级')+' · '+(eng.engine||'?');
+    return true;
+  }catch(e){
+    $('svc-state').innerHTML='<span class="dot-s" style="background:var(--danger)"></span> 服务不可达';
+    $('engine-tag').textContent='引擎：连接失败';
+    $('svc-state').dataset.ok='0';
+    const top=$('top-ocr'); if(top) top.innerHTML='<span class="dot" style="background:var(--danger)"></span>OCR 不可达';
+    return false;
+  }
+}
+
+/* ===== 一键自检 ===== */
+async function runSelfCheck(){
+  const btn=$('health-run');
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>检测中…';
+  $('health-time').textContent='决策 4B · 检测中';
+  try{
+    const t0=performance.now();
+    const [hr,rr]=await Promise.all([
+      fetch(OCR_BASE+'/health',{cache:'no-store'}),
+      fetch(OCR_BASE+'/ready',{cache:'no-store'})
+    ]);
+    const ms=Math.round(performance.now()-t0);
+    const h=await hr.json(), rd=await rr.json();
+    const eng=h.engine||{};
+    const ok=h.status==='ok' && eng.status==='ok' && rd.ready===true;
+    const stamp=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    $('health-time').textContent='决策 4B · '+stamp+' 已检测';
+    $('health-ocr-desc').textContent=OCR_BASE+'/health · 引擎 '+esc(eng.engine||'?')+(eng.model_loaded?' · 模型已加载':'');
+    $('health-ocr-right').innerHTML='<b style="color:'+(ok?'var(--ok)':'var(--warn)')+'">'+(ok?'正常':'降级')+'</b><br>响应 '+ms+'ms';
+    // 工作台自身同源 API 真实探测（/api/system/status），非旧规划的 5000 端口
+    try{
+      const t1=performance.now();
+      const wr=await fetch(OCR_BASE+'/api/system/status',{cache:'no-store'});
+      const wms=Math.round(performance.now()-t1);
+      $('health-web-right').innerHTML='<b style="color:'+(wr.ok?'var(--ok)':'var(--warn)')+'">'+(wr.ok?'正常':'降级')+'</b><br>响应 '+wms+'ms';
+    }catch(e){ $('health-web-right').innerHTML='<b style="color:var(--warn)">降级</b><br>不可达'; }
+    $('health-badge').innerHTML='<span class="badge '+(ok?'b-ok':'b-warn')+'">'+(ok?'OCR 正常 · 已探测':'部分降级')+'</span>';
+    $('health-live').innerHTML=
+      '<span class="badge '+(ok?'b-ok':'b-warn')+'">OCR '+esc(h.status||'?')+'</span>'+
+      '<span class="badge b-info">引擎 '+esc(eng.engine||'?')+'</span>'+
+      '<span class="badge '+((eng.model_loaded)?'b-ok':'b-warn')+'">模型 '+((eng.model_loaded)?'已加载':'未加载')+'</span>'+
+      '<span class="badge '+((rd.ready)?'b-ok':'b-warn')+'">就绪 '+((rd.ready)?'true':'false')+'</span>'+
+      '<span class="badge b-gray">'+ms+'ms</span>';
+    $('health-hint').textContent='已调用真实 /health 与 /ready';
+    await probeService();
+  }catch(e){
+    $('health-time').textContent='决策 4B · 检测失败';
+    $('health-live').innerHTML='<span class="badge b-danger">连接失败：'+esc(e.message)+'</span>';
+    $('health-ocr-desc').textContent=OCR_BASE+'/health · 连接失败';
+    $('health-ocr-right').innerHTML='<b style="color:var(--danger)">不可达</b>';
+  }finally{
+    btn.disabled=false; btn.textContent='立即自检';
+  }
+}
+$('health-run').addEventListener('click',runSelfCheck);
+
+/* ===== 批次进度：SchedulerService 真实运行进度（接真数据） ===== */
+const BATCH_STATUS_LABELS={pending:'待处理',processing:'处理中',done:'已完成'};
+const BATCH_STATUS_BADGE={pending:'b-warn',processing:'b-info',done:'b-ok'};
+async function loadBatchProgress(){
+  try{
+    const r=await fetch(OCR_BASE+'/api/batches/progress',{cache:'no-store'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    const rows=d.rows||[], sum=d.summary||{};
+    $('batch-stamp').textContent=sum.batches?('批次 '+esc(d.latest_batch_id||'—')+' · 共 '+sum.files+' 文件 · 真实调度数据'):'暂无批次运行记录';
+    if(!rows.length){
+      $('batch-rows').innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:16px">尚无真实批次数据 —— 运行 <span class="mono">verify scheduler --progress-db data/batches.db --batch-id B-DEMO</span> 后刷新</td></tr>';
+      return;
+    }
+    $('batch-rows').innerHTML=rows.map(row=>{
+      const pct=row.progress_pct||0, st=row.status||'pending';
+      const barCls=st==='done'?'g':(st==='processing'?'':'a');
+      const detail='完成 '+(row.done||0)+' · 失败 '+(row.failed||0)+' · 待处理 '+(row.pending||0);
+      return '<tr>'+
+        '<td><b>'+esc(row.customer_type||'未知')+'</b></td>'+
+        '<td class="mono">'+(row.total||0)+'</td>'+
+        '<td style="min-width:160px"><div style="display:flex;justify-content:space-between"><span>'+pct+'%</span></div><div class="bar '+barCls+'"><i style="width:'+pct+'%"></i></div><div style="font-size:10.5px;color:var(--muted);margin-top:3px">'+esc(detail)+'</div></td>'+
+        '<td><span class="badge b-gray">'+esc(row.strategy||'—')+'</span></td>'+
+        '<td><span class="badge '+(BATCH_STATUS_BADGE[st]||'b-gray')+'"><span class="dot-s"></span>'+(BATCH_STATUS_LABELS[st]||esc(st))+'</span></td>'+
+      '</tr>';
+    }).join('');
+  }catch(e){
+    $('batch-stamp').textContent='读取失败';
+    $('batch-rows').innerHTML='<tr><td colspan="5" style="color:var(--danger);text-align:center;padding:16px">读取失败：'+esc(e.message)+'</td></tr>';
+  }
+}
+
+/* ===== 总览看板：聚合真实数据（KPI / 最近归档 / OCR 运行痕迹）===== */
+const pctText = v => (v===null||v===undefined) ? '—' : (Math.round(v*1000)/10)+'%';
+const customerShort = {大客户:'大客户',小客户:'小客户',零散:'零散',未知:'未知'};
+function fmtRunTs(ts){
+  if(!ts) return '—';
+  const s=String(ts).replace('T',' ');
+  return s.length>16 ? s.slice(5,16) : s;
+}
+async function loadDashboard(){
+  try{
+    const r=await fetch(OCR_BASE+'/api/dashboard/overview',{cache:'no-store'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    const k=d.kpi||{};
+    // KPI 1 今日处理
+    $('dash-today').textContent=(k.today_processed||0).toLocaleString('zh-CN');
+    const bc=k.today_by_customer||{};
+    const bcParts=Object.keys(customerShort).filter(x=>bc[x]).map(x=>(customerShort[x])+' <b>'+bc[x]+'</b>');
+    $('dash-today-foot').innerHTML=bcParts.length?bcParts.join(' · '):'今日暂无已完成识别任务';
+    // KPI 2 已归档
+    $('dash-archived').textContent=(k.archived_total||0).toLocaleString('zh-CN');
+    $('dash-archived-foot').innerHTML='近7天新增 <b>'+(k.archived_week_new||0)+'</b> 份（真实归档索引）';
+    const hdbr=$('health-db-right');
+    if(hdbr) hdbr.innerHTML='<b style="color:var(--ok)">正常</b><br>'+(k.archived_total||0).toLocaleString('zh-CN')+' 条归档记录';
+    // KPI 3 自动提取准确率（无标注样本显示 —）
+    $('dash-success').textContent=pctText(k.auto_success_rate);
+    if(k.quality_measured){
+      const qc=k.quality_by_customer||{};
+      const parts=Object.keys(qc).map(x=>x+' <b>'+pctText(qc[x].accuracy)+'</b>');
+      $('dash-success-foot').innerHTML=parts.length?parts.join(' · '):'图纸召回 <b>'+pctText(k.drawing_recall)+'</b>';
+    }else{
+      $('dash-success-foot').innerHTML='<span style="color:var(--muted)">无标注样本，需录入真值后测算</span>';
+    }
+    // KPI 4 待人工确认（聚合端点与确认队列同源）
+    $('dash-pending').textContent=(k.pending_review||0).toLocaleString('zh-CN');
+    $('dash-pending-foot').innerHTML='真实确认队列 · pending';
+    // 更新时间戳
+    const stamp=fmtRunTs(d.updated_at);
+    $('dash-updated').textContent='更新于 '+stamp;
+    $('dash-sub').textContent='批次进度、识别质量与资产增长 · 数据更新于 '+stamp+'（真实记录）';
+    // 最近归档
+    const rows=d.recent_archives||[];
+    $('dash-recent-rows').innerHTML=rows.length
+      ? rows.map(a=>'<tr><td class="mono"><b>'+esc(a.part_number||'—')+'</b></td>'+
+          '<td>'+esc(a.customer_type||'未知')+'</td>'+
+          '<td class="mono">'+esc(a.batch_id||'—')+'</td>'+
+          '<td class="mono">'+esc(fmtRunTs(a.archived_at))+'</td>'+
+          '<td><span class="badge b-ok">'+esc(a.status||'已归档')+'</span></td></tr>').join('')
+      : '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:14px">尚无归档记录 —— 在「数据接入」扫描并接入调度、执行任务后显示</td></tr>';
+    // OCR 运行监控
+    renderRunMonitor(d.ocr_runs||{});
+  }catch(e){
+    $('dash-today').textContent='—'; $('dash-archived').textContent='—';
+    $('dash-success').textContent='—';
+    $('dash-recent-rows').innerHTML='<tr><td colspan="5" style="color:var(--danger);text-align:center;padding:14px">读取失败：'+esc(e.message)+'</td></tr>';
+    $('runs-stamp').textContent='读取失败';
+  }
+}
+function renderRunMonitor(data){
+  const s=data.stats||{}, items=data.recent||[];
+  $('runs-total').textContent=(s.total||0).toLocaleString('zh-CN');
+  $('runs-auto').innerHTML='自动 <b>'+(s.auto_runs||0)+'</b> 次';
+  $('runs-rate').textContent=pctText(s.success_rate);
+  $('runs-ok').innerHTML='成功 <b>'+(s.ok||0)+'</b> · 失败 <b>'+(s.failed||0)+'</b>';
+  $('runs-avg').textContent=(s.avg_elapsed_ms||0)>0?(Math.round(s.avg_elapsed_ms/100)/10)+'s':'—';
+  const engines=Object.keys(s.engines||{});
+  $('runs-engine').innerHTML='引擎 '+esc(engines.join('/')||'—');
+  $('runs-last').textContent=fmtRunTs(s.last_run_at);
+  $('runs-stamp').textContent=s.total?('共 '+s.total+' 次运行 · 真实日志'):'暂无运行记录（空态）';
+  const verdictBadge=v=>({'verified':'b-ok','needs_review':'b-warn','rejected':'b-danger'}[v]||'b-gray');
+  const verdictLabel=v=>({'verified':'已核验','needs_review':'待复核','rejected':'已驳回'}[v]||(v||'—'));
+  $('runs-rows').innerHTML=items.length
+    ? items.map(x=>'<tr><td class="mono">'+esc(fmtRunTs(x.ts))+'</td>'+
+        '<td><span class="badge '+(x.trigger==='auto'?'b-info':'b-gray')+'">'+(x.trigger==='auto'?'自动':'手动')+'</span></td>'+
+        '<td class="mono">'+esc(x.engine||'—')+'</td>'+
+        '<td class="mono">'+esc(x.part_number||'—')+'</td>'+
+        '<td><span class="badge '+verdictBadge(x.verdict)+'">'+verdictLabel(x.verdict)+'</span></td>'+
+        '<td class="mono">'+((x.elapsed_ms||0)>0?(Math.round(x.elapsed_ms/100)/10)+'s':'—')+'</td>'+
+        '<td>'+(x.ok?'<span class="badge b-ok">成功</span>':'<span class="badge b-danger">失败</span>')+'</td></tr>').join('')
+    : '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:14px">尚无运行痕迹 —— 在「OCR 工作台」识别或「数据接入」执行任务后显示</td></tr>';
+}
+
+/* ===== 运维：容量监控 + 备份（验收十一），fmtBytes 复用上方定义 ===== */
+async function loadOpsSnapshot(){
+  try{
+    const r=await fetch(OCR_BASE+'/api/ops/snapshot',{cache:'no-store'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    const c=d.capacity||{}, b=d.backup||{};
+    const freePct=(c.disk_free_percent??0), usedPct=Math.min(100,Math.max(0,100-freePct));
+    const hasAlert=(d.alerts||[]).length>0;
+    $('ops-stamp').textContent='归档 '+c.file_count+' 文件 · '+fmtBytes(c.total_bytes)+' · 磁盘剩余 '+freePct+'%';
+    $('ops-summary').innerHTML=
+      '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>归档体积</span><b>'+fmtBytes(c.total_bytes)+' / '+c.file_count+' 文件</b></div><div class="bar '+(hasAlert?'a':'g')+'" style="height:9px"><i style="width:'+usedPct+'%"></i></div></div>'+
+      '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>磁盘已用 / 剩余</span><b>'+usedPct+'% / '+freePct+'%</b></div><div class="bar '+(freePct<10?'a':'')+'" style="height:9px"><i style="width:'+usedPct+'%"></i></div></div>'+
+      '<div class="kv"><span>磁盘剩余</span><b>'+fmtBytes(c.disk_free)+'（'+freePct+'%）</b></div>'+
+      '<div class="kv"><span>最大文件</span><b class="mono">'+esc(c.largest_file||'—')+'</b></div>'+
+      '<div class="kv"><span>已备份</span><b>'+b.files+' 个 · '+fmtBytes(b.bytes)+'</b></div>'+
+      '<div class="kv"><span>告警事件</span><b style="color:'+(hasAlert?'var(--danger)':'var(--ok)')+'">'+(hasAlert||'无')+'</b></div>';
+    $('ops-hint').textContent=hasAlert?('告警：'+esc(d.alerts[0])):'容量正常 · 数据来自真实 /api/ops/snapshot';
+    // 健康页「存储目录」卡片同步真实容量（接真数据，替换原硬编码 78%）
+    const sr=$('health-storage-right');
+    if(sr) sr.innerHTML='<b style="color:'+(freePct<10?'var(--danger)':(hasAlert?'var(--warn)':'var(--ok)'))+'">'+(freePct<10?'注意':'正常')+'</b><br>磁盘剩余 '+freePct+'%';
+    // 顶部状态栏磁盘读真实值
+    const tp=$('top-disk');
+    if(tp) tp.innerHTML='<span class="dot" style="background:'+(freePct<10?'var(--danger)':'var(--ok)')+'"></span>磁盘剩余 '+freePct+'%';
+  }catch(e){
+    $('ops-stamp').textContent='读取失败';
+    $('ops-summary').innerHTML='<div style="color:var(--danger);font-size:11.5px">'+esc(e.message)+'</div>';
+    const tp=$('top-disk'); if(tp) tp.innerHTML='<span class="dot" style="background:var(--muted)"></span>磁盘 —';
+  }
+}
+$('ops-refresh').addEventListener('click',loadOpsSnapshot);
+$('ops-backup').addEventListener('click',async()=>{
+  const btn=$('ops-backup'); btn.disabled=true;
+  try{
+    const r=await fetch(OCR_BASE+'/api/ops/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    $('ops-hint').textContent='备份完成：新增 '+d.copied+' · 跳过 '+d.skipped+' · '+fmtBytes(d.bytes_copied);
+    await loadOpsSnapshot();
+  }catch(e){ $('ops-hint').textContent='备份失败：'+esc(e.message); }
+  finally{ btn.disabled=false; }
+});
+
+/* ===== 人工确认看板：真实 SQLite 队列 ===== */
+const RV_CATEGORY_LABELS={version_conflict:'版本候选',low_confidence:'低置信识别',invalid_pdf:'PDF 无效',unassigned:'未归口',other:'其它异常'};
+const RV_STATUS_LABELS={pending:'待处理',claimed:'已领取',resolved:'已办结',rejected:'已驳回'};
+const RV_STATUS_BADGE={pending:'b-warn',claimed:'b-info',resolved:'b-ok',rejected:'b-danger'};
+let rvOptions=null;
+
+async function loadReviewQueue(){
+  const parts=[];
+  if($('rv-batch').value) parts.push('batch_id='+encodeURIComponent($('rv-batch').value));
+  if($('rv-status').value) parts.push('status='+encodeURIComponent($('rv-status').value));
+  if($('rv-category').value) parts.push('category='+encodeURIComponent($('rv-category').value));
+  if($('rv-part').value.trim()) parts.push('part_number='+encodeURIComponent($('rv-part').value.trim()));
+  try{
+    const r=await fetch(OCR_BASE+'/api/review/queue'+(parts.length?'?'+parts.join('&'):''),{cache:'no-store'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    renderReviewQueue(d);
+  }catch(e){
+    $('rv-rows').innerHTML='<tr><td colspan="9" style="color:var(--danger);text-align:center;padding:16px">读取失败：'+esc(e.message)+'</td></tr>';
+    $('rv-hint').textContent='请确认服务已启动';
+  }
+}
+
+function renderReviewQueue(d){
+  const st=d.stats||{}, byStatus=st.by_status||{};
+  $('rv-pending').textContent=byStatus.pending??0;
+  $('rv-resolved').textContent=byStatus.resolved??0;
+  $('rv-rejected').textContent=byStatus.rejected??0;
+  $('review-nav-badge').textContent=(byStatus.pending??0)+(byStatus.claimed??0);
+  $('review-source').textContent='SQLite 队列 · '+esc(d.db||'');
+  $('rv-count').textContent='本页 '+(d.items||[]).length+' 条 · 总计 '+(st.total??0)+' 条';
+  const oc=d.options||{};
+  if(!rvOptions){
+    const fill=(sel,list)=>{ if(sel.options.length<=1) list.forEach(o=>sel.add(new Option(o.label,o.value))); };
+    fill($('rv-status'),oc.statuses||[]);
+    fill($('rv-category'),oc.categories||[]);
+    rvOptions=oc;
+  }
+  const batches=[...new Set((d.items||[]).map(i=>i.batch_id).filter(Boolean))].sort();
+  const bsel=$('rv-batch');
+  batches.forEach(b=>{ if(![...bsel.options].some(o=>o.value===b)) bsel.add(new Option(b,b)); });
+  $('rv-rows').innerHTML=(d.items||[]).length?d.items.map(i=>{
+    const cat=i.category||'other', status=i.status||'pending';
+    const actions=(status==='pending'||status==='claimed')
+      ? '<button class="btn sm" data-act="resolve" data-id="'+i.id+'">办结</button> <button class="btn sm" data-act="reject" data-id="'+i.id+'">驳回</button>'
+      : '<span style="color:var(--muted);font-size:11px">已归档流转</span>';
+    return '<tr>'+
+      '<td class="mono">#'+i.id+'</td>'+
+      '<td><img class="rv-thumb" data-thumb="'+i.id+'" src="'+OCR_BASE+'/api/review/thumbnail?item_id='+i.id+'" alt="图纸缩略图" title="点击放大" style="width:62px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:5px;cursor:zoom-in;display:block"></td>'+
+      '<td><span class="badge '+(cat==='version_conflict'?'b-violet':cat==='low_confidence'?'b-danger':'b-gray')+'">'+esc(RV_CATEGORY_LABELS[cat]||cat)+'</span></td>'+
+      '<td class="mono"><b>'+esc(i.part_number||'—')+'</b></td>'+
+      '<td title="'+esc(i.reason||'')+'">'+esc((i.reason||'—').slice(0,36))+'</td>'+
+      '<td class="mono">'+esc(i.batch_id||'—')+'</td>'+
+      '<td class="mono" title="'+esc(i.source_ref||'')+'">'+esc((i.source_ref||'—').split('/').slice(-1)[0])+'</td>'+
+      '<td><span class="badge '+RV_STATUS_BADGE[status]+'">'+esc(RV_STATUS_LABELS[status]||status)+'</span></td>'+
+      '<td>'+actions+'</td></tr>';
+  }).join(''):'<tr><td colspan="9" style="color:var(--muted);text-align:center;padding:16px">当前筛选下没有条目</td></tr>';
+}
+
+async function reviewAction(act,id){
+  let url='/api/review/claim', payload={id,actor:'web'};
+  if(act==='resolve'||act==='reject'){
+    url='/api/review/resolve';
+    payload={id,decision:act==='reject'?'rejected':'resolved',actor:'web',
+             note:prompt(act==='reject'?'驳回原因':'办结备注（可选）')||''};
+  }
+  try{
+    const r=await fetch(OCR_BASE+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    $('rv-hint').textContent='已处理 #'+id+' → '+d.status;
+    await loadReviewQueue();
+  }catch(e){ $('rv-hint').textContent='处理失败：'+e.message; }
+}
+
+$('rv-rows').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');
+  if(b){ reviewAction(b.dataset.act,Number(b.dataset.id)); return; }
+  const img=e.target.closest('img[data-thumb]');
+  if(img) openReviewPreview(Number(img.dataset.thumb));
+});
+async function openReviewPreview(id){
+  const m=$('rv-preview');
+  $('rv-preview-img').src=OCR_BASE+'/api/review/thumbnail?item_id='+id+'&full=1';
+  $('rv-preview-cap').textContent='确认项 #'+id+' · 点击图片或空白处关闭';
+  m.style.display='flex';
+}
+function closeReviewPreview(){
+  $('rv-preview').style.display='none';
+  $('rv-preview-img').src='';
+}
+$('rv-preview').addEventListener('click',closeReviewPreview);
+$('rv-preview-close').addEventListener('click',closeReviewPreview);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeReviewPreview(); });
+['rv-batch','rv-status','rv-category','rv-part'].forEach(id=>$(id).addEventListener('change',loadReviewQueue));
+$('rv-refresh').addEventListener('click',loadReviewQueue);
+['rv-export-csv','rv-export-json'].forEach(id=>$(id).addEventListener('click',async()=>{
+  const fmt=id.endsWith('csv')?'csv':'json';
+  const parts=['fmt='+fmt];
+  if($('rv-batch').value) parts.push('batch_id='+encodeURIComponent($('rv-batch').value));
+  if($('rv-status').value) parts.push('status='+encodeURIComponent($('rv-status').value));
+  if($('rv-category').value) parts.push('category='+encodeURIComponent($('rv-category').value));
+  try{
+    const r=await fetch(OCR_BASE+'/api/review/export?'+parts.join('&'));
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const blob=await r.blob(), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='review_export.'+fmt; a.click();
+    URL.revokeObjectURL(a.href);
+    $('rv-hint').textContent='清单已导出（'+fmt.toUpperCase()+'）';
+  }catch(e){ $('rv-hint').textContent='导出失败：'+e.message; }
+}));
+
+/* ===== 质量指标：真实标注统计 ===== */
+const pct=v=>v==null?'—':(v*100).toFixed(1)+'%';
+const metricRow=(label,value,target,ok)=>
+  '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>'+esc(label)+'</span><b>'+esc(value)+' <span style="color:'+(ok===null?'var(--muted)':ok?'var(--ok)':'var(--danger)')+'">'+(target||'')+'</span></b></div><div class="bar '+(ok===false?'a':'g')+'"><i style="width:'+(value==='—'?0:parseFloat(value))+'%"></i></div></div>';
+
+async function loadQualityReport(){
+  try{
+    const r=await fetch(OCR_BASE+'/api/quality/report',{cache:'no-store'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    const o=d.overall||{}, big=(d.by_customer_type||{})['大客户']||{};
+    const recallValue=pct(big.measured?big.recall:o.recall);
+    const fpValue=pct(o.false_positive_rate);
+    $('dash-pending').textContent=$('rv-pending').textContent||'—';
+    $('dash-pending-foot').textContent='来自真实确认队列';
+    $('quality-stamp').textContent='真实标注 '+(o.samples||0)+' 条 · 已判定 '+(o.decided_samples||0)+' 条';
+    $('quality-metrics').innerHTML=
+      metricRow('大客户图纸召回率',recallValue,big.measured?('≥95% '+(big.recall_ok?'达标':'未达标')):'≥95%',big.measured?big.recall_ok:null)+
+      metricRow('报告页误判率',fpValue,o.measured?('≤5% '+(o.false_positive_ok?'达标':'未达标')):'≤5%',o.measured?o.false_positive_ok:null)+
+      metricRow('整体精确率',pct(o.precision),'',null)+
+      metricRow('整体准确率',pct(o.accuracy),'',null);
+    const c=o.confusion||{};
+    $('ql-summary').innerHTML='混淆矩阵：TP '+c.true_positive+' · FN '+c.false_negative+' · FP '+c.false_positive+' · TN '+c.true_negative+' · 未知页 '+c.unknown+
+      (o.measured?'':'　｜　尚无标注样本，指标显示为「—」');
+  }catch(e){
+    $('quality-metrics').innerHTML='<div style="color:var(--danger);font-size:11.5px">质量指标读取失败：'+esc(e.message)+'</div>';
+    $('quality-stamp').textContent='读取失败';
+  }
+}
+
+$('ql-add').addEventListener('click',async()=>{
+  const payload={
+    source_ref:$('ql-source').value.trim(), truth:$('ql-truth').value,
+    predicted:$('ql-predicted').value, customer_type:$('ql-customer').value,
+    batch_id:$('ql-batch').value.trim(),
+  };
+  const score=$('ql-score').value.trim();
+  if(score) payload.score=Number(score);
+  try{
+    const r=await fetch(OCR_BASE+'/api/quality/samples',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    $('ql-hint').textContent='已录入样本 #'+d.id;
+    $('ql-source').value=''; $('ql-score').value='';
+    await loadQualityReport();
+  }catch(e){ $('ql-hint').textContent='录入失败：'+e.message; }
+});
+$('ql-refresh').addEventListener('click',loadQualityReport);
+
+/* ===== 数据接入：三类来源真实扫描 ===== */
+const ING_HINTS={
+  local:'本地目录：仅纳入 PDF，逐文件做「扩展名 + %PDF- 文件头」双重校验，损坏文件跳过并记录。',
+  smb:'网络共享：填写 UNC 路径（\\\\server\\share\\dir），需已挂载/可访问；扫描全程只读。',
+  http:'HTTP 索引：填写 JSON 数组 / {"files":[...]} / HTML 目录列表 URL；文件下载到中转目录，源站仅 GET。'
+};
+const ING_LABELS={local:'本地路径',smb:'UNC 路径',http:'索引 URL'};
+const ING_PLACEHOLDERS={local:'D:\\图纸目录',smb:'\\\\server\\share\\dir',http:'http://127.0.0.1:9000/files.json'};
+let ingKind='local';
+document.querySelectorAll('.ing-kind').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.ing-kind').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  ingKind=b.dataset.kind;
+  $('ing-path-label').textContent=ING_LABELS[ingKind];
+  $('ing-path').placeholder=ING_PLACEHOLDERS[ingKind];
+  $('ing-hint').textContent=ING_HINTS[ingKind];
+  $('ing-staging-field').style.display=ingKind==='http'?'flex':'none';
+}));
+
+const fmtBytes=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':(n/1024).toFixed(1)+' KB';
+const ingRows=(rows,cols)=>rows.length?rows.map(r=>'<tr>'+r.join('')+'</tr>').join('')
+  :'<tr><td colspan="'+cols+'" style="color:var(--muted);text-align:center;padding:16px">无</td></tr>';
+const ingList=items=>items.length?items.map(x=>'<div>· '+esc(x)+'</div>').join('')
+  :'<div style="color:var(--muted)">无</div>';
+
+function renderIngestResult(d){
+  $('ing-result').style.display='block';
+  $('ing-kpi-files').textContent=d.total_files;
+  $('ing-kpi-bytes').textContent=fmtBytes(d.total_bytes);
+  $('ing-kpi-dups').textContent=d.duplicates.length;
+  $('ing-kpi-unassigned').textContent=d.unassigned.length;
+  $('ing-entries-sub').textContent=d.total_files+' 个 · '+fmtBytes(d.total_bytes);
+  $('ing-entries-table').querySelector('tbody').innerHTML=ingRows(d.entries.map(e=>[
+    '<td class="mono" title="'+esc(e.path)+'">'+esc(e.path.split('/').slice(-2).join('/'))+'</td>',
+    '<td><span class="badge b-gray">'+esc(e.governance)+'</span></td>',
+    '<td>'+esc(e.customer_type)+'</td>',
+    '<td class="mono">'+fmtBytes(e.size)+'</td>',
+    '<td>'+esc(e.status)+'</td>'
+  ]),5);
+  const govEntries=Object.entries(d.governance||{});
+  $('ing-governance').innerHTML=govEntries.length?govEntries.map(([k,v])=>
+    '<div style="display:flex;justify-content:space-between;font-size:11.5px"><span>'+esc(k)+'</span><b>'+v+'</b></div>'
+  ).join(''):'<div style="color:var(--muted);font-size:11.5px">无</div>';
+  const profiles=Object.values(d.profiles||{});
+  $('ing-profiles').innerHTML=profiles.length?profiles.map(p=>
+    '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:7px"><span class="mono">'+esc(p.directory)+'</span><span>'+p.file_count+' 文件 · '+fmtBytes(p.total_bytes)+' · '+esc(p.customer_type)+'</span></div>'
+  ).join(''):'<div style="color:var(--muted);font-size:11px">无</div>';
+  $('ing-dups-table').querySelector('tbody').innerHTML=ingRows(d.duplicates.map(g=>[
+    '<td class="mono">'+esc(g.sha256.slice(0,12))+'</td>',
+    '<td>'+g.paths.length+'</td>',
+    '<td class="mono" title="'+esc(g.paths.join('\n'))+'">'+esc(g.paths.map(p=>p.split('/').slice(-1)[0]).join(', '))+'</td>'
+  ]),3);
+  $('ing-versions-table').querySelector('tbody').innerHTML=ingRows(d.version_candidates.map(c=>[
+    '<td>'+esc(c.base_name)+'</td>',
+    '<td class="mono" title="'+esc(c.paths.join('\n'))+'">'+esc(c.paths.map(p=>p.split('/').slice(-1)[0]).join(', '))+'</td>',
+    '<td>'+c.sha256s.length+'</td>'
+  ]),3);
+  $('ing-unassigned').innerHTML=ingList(d.unassigned);
+  $('ing-errors').innerHTML=d.errors.length
+    ? '<div style="color:var(--danger)">'+ingList(d.errors)+'</div>'
+    : '<div style="color:var(--ok)">无 · 全部文件通过校验</div>';
+  $('ing-scanned-at').textContent='扫描来源：'+esc(d.source)+' · 完成于 '+esc(d.scanned_at)+' · 本页结果来自真实 /api/ingest/scan 响应';
+}
+
+/* ===== 数据接入：路径持久化 + 自动归口 + 任务调度 ===== */
+function ingPayload(){
+  return {kind:ingKind,path:$('ing-path').value.trim(),source_type:$('ing-source-type').value,staging_dir:$('ing-staging').value.trim()};
+}
+async function loadSavedSources(){
+  try{
+    const d=await (await fetch(OCR_BASE+'/api/ingest/saved')).json();
+    const items=d.items||[];
+    $('saved-sub').textContent='路径已持久化 · '+items.length+' 条 · '+d.db;
+    $('saved-list').innerHTML=items.length?items.map(s=>
+      '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">'+
+        '<span class="badge b-info">'+esc(s.kind)+'</span>'+
+        '<span class="mono" style="flex:1;word-break:break-all" title="'+esc(s.path)+'">'+esc(s.path)+'</span>'+
+        '<span class="sub-r">'+esc(s.source_type)+' · '+(s.last_files||0)+' 文件</span>'+
+        '<button class="btn" data-pick="'+s.id+'" style="padding:4px 9px">载入</button>'+
+        '<button class="btn" data-scan="'+s.id+'" style="padding:4px 9px">扫描</button>'+
+        '<button class="btn" data-del="'+s.id+'" style="padding:4px 9px">删除</button>'+
+      '</div>').join(''):'<div style="padding:8px 0">尚未保存来源，填写路径后点「保存路径」。</div>';
+    $('saved-list').querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{
+      const s=items.find(x=>x.id===+b.dataset.pick);
+      ingKind=s.kind; document.querySelectorAll('.ing-kind').forEach(x=>x.classList.toggle('active',x.dataset.kind===ingKind));
+      $('ing-path').value=s.path; $('ing-source-type').value=s.source_type; $('ing-staging').value=s.staging_dir;
+      $('ing-path-label').textContent=ING_LABELS[ingKind]; $('ing-hint').textContent='已载入保存的来源：'+s.path;
+    }));
+    $('saved-list').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{
+      await fetch(OCR_BASE+'/api/ingest/saved/'+b.dataset.del,{method:'DELETE'});
+      $('ing-hint').textContent='来源已删除（不影响已扫描文件）'; loadSavedSources();
+    }));
+    $('saved-list').querySelectorAll('[data-scan]').forEach(b=>b.addEventListener('click',()=>{
+      const s=items.find(x=>x.id===+b.dataset.scan);
+      $('ing-path').value=s.path; ingKind=s.kind; $('ing-run').click();
+    }));
+  }catch(e){ $('saved-list').textContent='读取失败：'+e.message; }
+}
+/* ===== 图纸资产库：只读真实归档索引（无假卡片）===== */
+async function loadArchiveDocs(){
+  try{
+    const kw=encodeURIComponent(($('arc-kw').value||'').trim());
+    const d=await (await fetch(OCR_BASE+'/api/archive/docs'+(kw?'?keyword='+kw:''),{cache:'no-store'})).json();
+    const items=d.items||[];
+    $('arc-count').textContent='真实归档 '+d.total+' 份';
+    if($('arc-root-path')) $('arc-root-path').textContent=d.archive_root||'—';
+    $('arc-grid').innerHTML=items.length
+      ? items.map(a=>'<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'+
+          '<span class="badge b-info">图纸</span><span class="mono" style="font-weight:600">'+esc(a.part_number||'—')+'</span></div>'+
+          '<a href="'+OCR_BASE+'/api/archive/file?ref='+encodeURIComponent(a.rel_path||'')+'" target="_blank" rel="noopener" style="display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;line-height:0" title="打开归档 PDF（第 '+((a.page_index||0)+1)+' 页）">'+
+          '<img src="'+OCR_BASE+'/api/archive/thumbnail?ref='+encodeURIComponent(a.rel_path||'')+'" alt="'+esc(a.part_number||'图纸')+' 第 '+((a.page_index||0)+1)+' 页" style="width:100%;height:92px;object-fit:contain;display:block" loading="lazy"></a>'+
+          '<div class="mono" style="font-size:10px;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(a.rel_path||'')+'">'+esc(a.rel_path||'')+'</div>'+
+          '<a class="btn" style="margin-top:6px;padding:5px 9px;font-size:11px;display:inline-block" href="'+OCR_BASE+'/api/archive/file?ref='+encodeURIComponent(a.rel_path||'')+'" target="_blank" rel="noopener">打开 PDF ↗</a>'+
+          '<div class="kv" style="margin-top:8px"><span>客户</span><b>'+esc(a.customer_type||'未知')+'</b></div>'+
+          '<div class="kv"><span>批次 / 归档时间</span><b class="mono">'+esc(a.batch_id||'—')+' · '+esc(fmtRunTs(a.archived_at))+'</b></div></div>').join('')
+      : '<div class="card" style="color:var(--muted);text-align:center;padding:24px;grid-column:1/-1">'+
+        (kw?'无匹配归档图纸（关键词：'+esc($('arc-kw').value)+'）':'尚无归档图纸 —— 执行识别任务并归档后显示')+'</div>';
+  }catch(e){ $('arc-grid').innerHTML='<div class="card" style="color:var(--danger);text-align:center;padding:24px;grid-column:1/-1">读取失败：'+esc(e.message)+'</div>'; }
+}
+$('arc-search').addEventListener('click',loadArchiveDocs);
+$('arc-kw').addEventListener('keydown',e=>{ if(e.key==='Enter') loadArchiveDocs(); });
+
+/* ===== 客户库：库 → 多个真实来源地址（结构设计落地）===== */
+async function loadLibraries(){
+  try{
+    const d=await (await fetch(OCR_BASE+'/api/ingest/libraries',{cache:'no-store'})).json();
+    const items=d.items||[];
+    $('lib-sub').textContent=items.length+' 个客户库 · 路径持久化 · 刷新不丢';
+    if(!items.length){
+      $('lib-tree').innerHTML='<div style="padding:12px;color:var(--muted)">尚无客户库 —— 上方输入客户名新建，然后保存路径到该库。</div>';
+      fillLibSelect([]);
+      return;
+    }
+    $('lib-tree').innerHTML=items.map(lib=>{
+      const srcs=lib.sources||[];
+      const head='<div style="margin:8px 0 4px"><b style="color:var(--txt)">'+esc(lib.name)+'</b>'+
+        ' <span class="badge b-gray">'+esc(lib.customer_type)+'</span>'+
+        (lib.strategy?' <span class="sub-r">'+esc(lib.strategy)+'</span>':'')+
+        ' <span class="sub-r">'+srcs.length+' 个地址</span>'+
+        (lib.id?' <button class="btn" style="padding:2px 8px;font-size:11px" data-libdel="'+lib.id+'">删除库</button>':'')+
+        '</div>';
+      const body=srcs.length
+        ? '<div style="margin-left:16px;border-left:2px solid var(--line2);padding-left:12px;line-height:1.9">'+
+          srcs.map(s=>'<div><span class="dot-s" style="display:inline-block;background:var(--ok);border-radius:50%;width:6px;height:6px;margin-right:7px"></span>'+
+            '<span class="mono">'+esc(s.path)+'</span> <span class="badge b-gray">'+esc(s.kind)+'</span>'+
+            ' <button class="btn" style="padding:1px 7px;font-size:11px" data-libsrcdel="'+s.id+'">移除</button></div>').join('')+'</div>'
+        : '<div style="margin-left:16px;color:var(--muted);font-size:11.5px">（暂无来源地址）</div>';
+      return head+body;
+    }).join('');
+    $('lib-tree').querySelectorAll('[data-libdel]').forEach(b=>b.addEventListener('click',async()=>{
+      if(!confirm('删除客户库？库内来源将变为「未归库」，不会删除源目录文件。')) return;
+      await fetch(OCR_BASE+'/api/ingest/libraries/'+b.dataset.libdel,{method:'DELETE'});
+      $('ing-hint').textContent='客户库已删除（来源变为未归库）'; loadLibraries();
+    }));
+    $('lib-tree').querySelectorAll('[data-libsrcdel]').forEach(b=>b.addEventListener('click',async()=>{
+      await fetch(OCR_BASE+'/api/ingest/library-sources/'+b.dataset.libsrcdel,{method:'DELETE'});
+      $('ing-hint').textContent='来源地址已移除'; loadLibraries(); loadSavedSources();
+    }));
+    fillLibSelect(items);
+  }catch(e){ $('lib-tree').textContent='读取失败：'+e.message; }
+}
+let libSelectReady=false;
+function fillLibSelect(items){
+  const sel=$('ing-library'); if(!sel) return;
+  const prev=sel.value;
+  sel.innerHTML='<option value="">未归库（直接保存来源）</option>'+
+    items.filter(x=>x.id).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+  if(prev && [...sel.options].some(o=>o.value===prev)) sel.value=prev;
+  libSelectReady=true;
+}
+$('lib-add').addEventListener('click',async()=>{
+  const name=$('lib-name').value.trim();
+  if(!name){$('ing-hint').textContent='请先填写客户库名';return;}
+  try{
+    const r=await fetch(OCR_BASE+'/api/ingest/libraries',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name,customer_type:$('lib-type').value,strategy:$('lib-strategy').value.trim()})});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||'HTTP '+r.status);
+    $('ing-hint').textContent='客户库「'+name+'」已就绪'; $('lib-name').value=''; $('lib-strategy').value='';
+    loadLibraries();
+  }catch(e){ $('ing-hint').textContent='建库失败：'+e.message; }
+});
+$('lib-refresh').addEventListener('click',loadLibraries);
+
+async function loadTasks(){
+  try{
+    const d=await (await fetch(OCR_BASE+'/api/scheduler/tasks')).json();
+    $('task-stamp').textContent='批次 '+esc(d.latest_batch_id||'—')+' · '+d.stats.total+' 任务';
+    $('task-table').querySelector('tbody').innerHTML=ingRows((d.items||[]).slice(0,30).map(t=>[
+      '<td class="mono">'+esc(t.batch_id)+'</td>',
+      '<td class="mono" title="'+esc(t.source_ref)+'">'+esc((t.source_ref||'').split(/[\\/]/).slice(-1)[0])+'</td>',
+      '<td>'+esc(t.customer_type)+'</td>',
+      '<td><span class="badge '+(t.status==='done'?'b-ok':t.status==='failed'?'b-warn':'b-info')+'">'+esc(t.status)+'</span></td>',
+      '<td class="mono">'+esc(t.result||'—')+'</td>'
+    ]),5);
+  }catch(e){ $('task-stamp').textContent='任务读取失败：'+e.message; }
+}
+$('ing-save').addEventListener('click',async()=>{
+  const p=ingPayload();
+  if(!p.path){$('ing-hint').textContent='请先填写来源路径';return;}
+  const libId=+($('ing-library').value||0);
+  try{
+    const url=libId?('/api/ingest/libraries/'+libId+'/sources'):'/api/ingest/saved';
+    const r=await fetch(OCR_BASE+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||'HTTP '+r.status);
+    $('ing-hint').textContent=(libId?'已存入客户库 #'+libId:'已保存来源 #'+d.id)+'：'+p.path;
+    loadSavedSources(); loadLibraries();
+  }catch(e){ $('ing-hint').textContent='保存失败：'+e.message; }
+});
+$('ing-dispatch').addEventListener('click',async()=>{
+  const p=ingPayload();
+  if(!p.path){$('ing-hint').textContent='请先填写来源路径（或载入已保存来源）';return;}
+  const btn=$('ing-dispatch'); btn.disabled=true; btn.textContent='接入中…';
+  $('ing-hint').textContent='正在扫描 → 自动归口 → 建立识别任务…';
+  try{
+    const r=await fetch(OCR_BASE+'/api/ingest/dispatch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||'HTTP '+r.status);
+    renderIngestResult(d.scan);
+    $('ing-hint').textContent='批次 '+d.batch_id+'：归口 '+d.routing.routed_count+' 份 · 建任务 '+d.tasks_created+' 个 · 未归口 '+d.routing.unassigned.length+' 项';
+    loadSavedSources(); loadTasks();
+  }catch(e){ $('ing-hint').textContent='接入失败：'+e.message; }
+  finally{ btn.disabled=false; btn.textContent='扫描并接入调度'; }
+});
+$('task-run').addEventListener('click',async()=>{
+  const btn=$('task-run'); btn.disabled=true; btn.textContent='执行中（真 OCR）…';
+  $('task-stamp').textContent='正在跑真识别 + 图号核验 + 归档…';
+  try{
+    const r=await fetch(OCR_BASE+'/api/scheduler/run',{method:'POST'});
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||'HTTP '+r.status);
+    $('task-stamp').textContent='完成 '+d.processed+' · 失败 '+d.failed+' · 批次 '+esc(d.batch_id||'—');
+    loadTasks(); loadBatchProgress();
+  }catch(e){ $('task-stamp').textContent='执行失败：'+e.message; }
+  finally{ btn.disabled=false; btn.textContent='执行待处理任务（真 OCR + 图号核验 + 归档）'; }
+});
+
+$('ing-run').addEventListener('click',async()=>{
+  const path=$('ing-path').value.trim();
+  if(!path){$('ing-hint').textContent='请先填写来源路径';return;}
+  const btn=$('ing-run');
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>扫描中…';
+  $('ing-hint').textContent='正在调用 '+OCR_BASE+'/api/ingest/scan（源站只读）…';
+  try{
+    const payload={kind:ingKind,path,source_type:$('ing-source-type').value,staging_dir:$('ing-staging').value};
+    const r=await fetch(OCR_BASE+'/api/ingest/scan',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)
+    });
+    const d=await r.json();
+    if(!r.ok) throw new Error((d.error&&d.error.message)||('HTTP '+r.status));
+    renderIngestResult(d);
+    $('ing-hint').textContent='扫描完成：'+d.total_files+' 个文件 · '+d.errors.length+' 项跳过/错误';
+  }catch(e){
+    $('ing-hint').textContent='扫描失败：'+e.message;
+    $('ing-result').style.display='none';
+  }finally{
+    btn.disabled=false; btn.textContent='开始扫描';
+  }
+});
+
+/* ===== OCR 工作台 ===== */
+let pickedFile=null, lastResult=null, activePage=1;
+const drop=$('drop'), fileInput=$('file');
+drop.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',()=>{ if(fileInput.files[0]) setFile(fileInput.files[0]); });
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) setFile(f); });
+function setFile(f){
+  pickedFile=f;
+  $('file-name').textContent='已选择：'+f.name+'（'+(f.size/1024/1024).toFixed(2)+' MB）';
+  $('run').disabled=false;
+  hideErr();
+}
+function hideErr(){ $('err').style.display='none'; $('err').textContent=''; }
+function showErr(msg){ $('err').style.display='block'; $('err').textContent='错误：'+msg; }
+
+$('run').addEventListener('click',async()=>{
+  if(!pickedFile) return;
+  const btn=$('run'); btn.disabled=true;
+  $('run-txt').innerHTML='<span class="spin"></span>识别中…';
+  hideErr();
+  const t0=performance.now();
+  try{
+    const fd=new FormData();
+    fd.append('image',pickedFile,pickedFile.name);
+    fd.append('dpi',String(parseInt($('dpi').value||'200',10)));
+    fd.append('preprocess',$('preprocess').checked?'true':'false');
+    const r=await fetch(OCR_BASE+'/ocr',{method:'POST',body:fd});
+    const d=await r.json();
+    const ms=Math.round(performance.now()-t0);
+    $('last-cost').textContent=ms+' ms';
+    if(!r.ok){
+      const e=d.error||{};
+      showErr((e.message||('HTTP '+r.status))+(e.code?' ['+e.code+']':''));
+      return;
+    }
+    renderResult(d);
+  }catch(e){
+    showErr(e.message||'请求失败，请确认 OCR 服务已启动');
+  }finally{
+    btn.disabled=false; $('run-txt').textContent='开始识别';
+  }
+});
+
+$('clear').addEventListener('click',()=>{
+  pickedFile=null; lastResult=null; activePage=1;
+  fileInput.value=''; $('file-name').textContent=''; $('run').disabled=true;
+  $('result-empty').style.display='block'; $('result-body').style.display='none';
+  $('last-cost').textContent='—'; hideErr();
+});
+
+function renderVerification(v){
+  const card=$('verify-card');
+  if(!v){card.style.display='none';return;}
+  card.style.display='block';
+  const cls=v.verdict==='verified'?'b-ok':v.verdict==='needs_review'?'b-warn':'b-warn';
+  const label=v.verdict==='verified'?'通过':v.verdict==='needs_review'?'需人工复核':'未通过';
+  $('verify-verdict').innerHTML='<span class="badge '+cls+'">'+label+'</span>'+
+    '<span class="mono" style="font-weight:600">'+(v.value||'—')+'</span>';
+  const checks=(v.checks||[]).map(c=>
+    '<div>'+(c.ok?'✓':'✗')+' '+esc(c.name)+(c.detail?' · '+esc(c.detail):'')+'</div>').join('');
+  const pages=Object.keys(v.pages||{}).length
+    ? '<div style="margin-top:6px;color:var(--muted)">逐页：'+Object.entries(v.pages).map(([p,n])=>'第'+p+'页 '+esc(n)).join(' · ')+'</div>' : '';
+  $('verify-detail').innerHTML=(checks||'<div>无核验项</div>')+pages+
+    ((v.reasons||[]).length?'<div style="color:var(--warn);margin-top:6px">提示：'+esc(v.reasons.join('；'))+'</div>':'');
+}
+function renderResult(d){
+  lastResult=d; activePage=1;
+  $('result-empty').style.display='none'; $('result-body').style.display='block';
+  const ext=d.extension_data||{};
+  $('res-meta').innerHTML=
+    '<span class="badge b-ok">成功</span>'+
+    '<span class="badge b-info">引擎 '+esc(d.engine)+'</span>'+
+    '<span class="badge b-violet">页数 '+(d.pages||1)+'</span>'+
+    '<span class="badge '+(d.confidence>=0.75?'b-ok':'b-warn')+'">置信度 '+Number(d.confidence||0).toFixed(3)+'</span>'+
+    '<span class="badge b-gray">来源 '+esc(ext.source_type||'pdf')+'</span>';
+  renderVerification(ext.verification);
+  $('res-text').textContent=d.text||'（未识别到文本）';
+  const boxes=d.boxes||[];
+  $('boxes-count').textContent='共 '+boxes.length+' 行';
+  const pages=[...new Set(boxes.map(b=>b.page||1))].sort((a,b)=>a-b);
+  if(!pages.length) pages.push(1);
+  $('page-tabs').innerHTML=pages.map(p=>'<button class="btn sm'+(p===1?' active':'')+'" data-p="'+p+'">第 '+p+' 页</button>').join('');
+  $('page-tabs').querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{
+    activePage=Number(btn.dataset.p);
+    $('page-tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===btn));
+    renderBoxes();
+  }));
+  renderBoxes();
+}
+function renderBoxes(){
+  const boxes=(lastResult?.boxes||[]).filter(b=>(b.page||1)===activePage);
+  $('boxes-body').innerHTML=boxes.length
+    ? boxes.map(b=>'<tr><td class="mono">'+(b.page||1)+'</td><td>'+esc(b.text)+'</td><td>'+Number(b.confidence||0).toFixed(2)+'</td><td class="mono">'+[b.x,b.y,b.w,b.h].map(v=>Number(v||0).toFixed(0)).join(', ')+'</td></tr>').join('')
+    : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">本页无文本行</td></tr>';
+}
+$('copy-text').addEventListener('click',async()=>{
+  const t=$('res-text').textContent;
+  try{ await navigator.clipboard.writeText(t); $('copy-text').textContent='已复制'; }
+  catch(e){ $('copy-text').textContent='复制失败'; }
+  setTimeout(()=>$('copy-text').textContent='复制',1500);
+});
+
+/* ===== 单 PDF 自动归口入库：逐页识别图号→参考库格式判定→命中归档、其余丢弃 ===== */
+let autoPickedFile=null;
+async function loadPdfReference(){
+  try{
+    const r=await fetch(OCR_BASE+'/api/pdf/reference');
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    $('auto-ref-csv').textContent=(d.csv||'客户图号参考库').split(/[\\\/]/).pop();
+    $('auto-ref-pill').innerHTML='<span class="dot-s" style="background:var(--ok)"></span> 参考库 '+(d.exact_values||0).toLocaleString()+' 个图号';
+  }catch(e){
+    $('auto-ref-pill').innerHTML='<span class="dot-s" style="background:var(--warn)"></span> 参考库未加载';
+  }
+}
+$('auto-pick').addEventListener('click',()=>$('auto-file').click());
+$('auto-file').addEventListener('change',()=>{
+  const f=$('auto-file').files[0];
+  if(!f) return;
+  autoPickedFile=f;
+  $('auto-pick').textContent='✓ '+f.name+'  ('+(f.size/1024/1024).toFixed(2)+' MB)';
+  $('auto-run').disabled=false;
+  $('auto-result').style.display='none';
+});
+$('auto-run').addEventListener('click',async()=>{
+  if(!autoPickedFile) return;
+  const btn=$('auto-run'), old=btn.textContent;
+  btn.disabled=true; btn.textContent='归口中…';
+  const fd=new FormData();
+  fd.append('image',autoPickedFile);
+  fd.append('batch_id',$('auto-batch').value.trim());
+  fd.append('min_confidence','0.5');
+  try{
+    const r=await fetch(OCR_BASE+'/api/pdf/auto-archive',{method:'POST',body:fd});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||('HTTP '+r.status));
+    const verdictCls=v=>v==='verified'?'b-ok':v==='needs_review'?'b-warn':'b-danger';
+    const verdictTxt=v=>v==='verified'?'通过':v==='needs_review'?'需复核':v==='rejected'?'未通过':'—';
+    const decisionCls=x=>x==='kept_archived'?'b-ok':x==='duplicate'?'b-info':x==='review'?'b-warn':'b-danger';
+    const decisionTxt=x=>({kept_archived:'保留入库',duplicate:'重复跳过',review:'转人工',discarded:'丢弃'})[x]||x;
+    $('auto-kpi-pages').textContent=d.pages||0;
+    $('auto-kpi-kept').textContent=d.kept||0;
+    $('auto-kpi-discarded').textContent=d.discarded||0;
+    $('auto-kpi-batch').textContent=d.batch_id||'—';
+    $('auto-kpi-time').textContent=(d.updated_at||'').replace('T',' ');
+    $('auto-root').textContent='资产库根：'+(d.archive_root||'—');
+    const rows=(d.details||[]).map(x=>
+      '<tr>'+
+        '<td class="mono">'+(x.page||'')+'</td>'+
+        '<td class="mono">'+(x.part_number?esc(x.part_number):'—')+'</td>'+
+        '<td>'+(x.format_hit?'<span class="badge b-ok">命中'+(x.match_mode?' · '+esc(x.match_mode):'')+'</span>':'<span class="badge b-gray">未命中</span>')+'</td>'+
+        '<td><span class="badge '+verdictCls(x.verdict)+'">'+verdictTxt(x.verdict)+'</span></td>'+
+        '<td><span class="badge '+decisionCls(x.decision)+'">'+decisionTxt(x.decision)+'</span></td>'+
+        '<td class="mono" style="font-size:10.5px;word-break:break-all">'+(x.archive_path?esc(x.archive_path):'—')+'</td>'+
+      '</tr>').join('');
+    $('auto-detail-table').querySelector('tbody').innerHTML=rows||'<tr><td colspan="6" style="text-align:center;color:var(--muted)">无明细</td></tr>';
+    $('auto-note').textContent=d.note||'';
+    $('auto-result').style.display='block';
+  }catch(e){
+    $('auto-hint').textContent='归口失败：'+(e.message||'请求失败，请确认服务已启动');
+    $('auto-hint').style.color='var(--danger)';
+  }finally{
+    btn.disabled=false; btn.textContent=old;
+  }
+});
+window.addEventListener('load',loadPdfReference);
+</script>
+</body>
+</html>

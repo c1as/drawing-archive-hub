@@ -1,0 +1,50 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.venv/
+venv/
+env/
+dist/
+build/
+
+# ===== OCR 离线运行资源（体积 1.3G，含 >100MB 单文件，不能入库） =====
+# 由 下载运行时.bat / 一键安装.bat 在本地生成，仓库只保留获取脚本与清单
+DrawingArchiveHub/ocr-service/runtime/
+DrawingArchiveHub/ocr-service/wheels/
+DrawingArchiveHub/ocr-service/models/
+DrawingArchiveHub/ocr-service/data/archive/
+DrawingArchiveHub/ocr-service/data/demo_lib/
+DrawingArchiveHub/ocr-service/data/demo_pdf/
+
+# ===== 启动器构建产物 / 测试临时数据 =====
+DrawingArchiveHub/launcher/build/
+DrawingArchiveHub/launcher/dist/
+DrawingArchiveHub/launcher/quarantine/
+DrawingArchiveHub/launcher/_port_test_data/
+DrawingArchiveHub/launcher/*.exe
+DrawingArchiveHub/launcher/_exe_smoke.txt
+DrawingArchiveHub/launcher/_port_test_service.log
+
+# ===== 运行数据 / 日志 =====
+DrawingArchiveHub/data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# ===== 基准测试生成的大图 =====
+DrawingArchiveHub/reports/dpi_images/
+
+# ===== 编辑器 / 系统 =====
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store

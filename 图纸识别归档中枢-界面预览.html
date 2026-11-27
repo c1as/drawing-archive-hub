@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图纸识别归档中枢 · 交互工作台 V3.0</title>
+<style>
+:root{
+  --bg:#fbf6ef; --bg2:#f6ecdf; --card:#fffaf3; --card2:#fdf1e4;
+  --line:#e7d7c1; --line2:#d8c4a8;
+  --txt:#3b2b20; --sub:#7a6553; --muted:#a08a72;
+  --accent:#c2571b; --accent2:#e07a2e;
+  --ok:#2f8b5a; --warn:#c98a12; --danger:#c1452f; --violet:#8a5bb5;
+  --shadow:0 8px 26px rgba(120,78,40,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--txt);font-size:13px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;min-height:100dvh;
+}
+.app{display:grid;grid-template-columns:224px 1fr;min-height:100dvh}
+
+/* ============ 侧边栏 ============ */
+.sidebar{background:var(--bg2);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 18px}
+.brand-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--violet));display:grid;place-items:center;box-shadow:0 4px 16px rgba(194,87,27,.28)}
+.brand-logo svg{width:20px;height:20px}
+.brand-txt b{display:block;font-size:14px;letter-spacing:.5px}
+.brand-txt span{font-size:10px;color:var(--muted)}
+.nav-label{font-size:10px;color:var(--muted);padding:14px 10px 6px;letter-spacing:1px}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav a{display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:9px;color:var(--sub);cursor:pointer;text-decoration:none;transition:.18s;position:relative}
+.nav a:hover{background:var(--card);color:var(--txt)}
+.nav a.active{background:linear-gradient(90deg,rgba(194,87,27,.13),rgba(194,87,27,.05));color:var(--accent)}
+.nav a.active::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.nav a svg{width:17px;height:17px;flex:none}
+.nav a .badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;padding:1px 7px;border-radius:20px}
+.side-foot{margin-top:auto;padding:12px 10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.side-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 8px var(--ok)}
+
+/* ============ 主区 ============ */
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;gap:16px;padding:16px 26px;border-bottom:1px solid var(--line);background:rgba(251,246,239,.9);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10}
+.crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--txt);font-weight:600}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.sys-pill{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:20px;font-size:11px;color:var(--sub)}
+.sys-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e07a2e,#a78bfa);display:grid;place-items:center;font-size:12px;font-weight:700}
+
+.content{padding:22px 26px 40px;display:none;animation:fade .35s ease}
+.content.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:20px}
+.page-head h1{font-size:21px;font-weight:650;letter-spacing:.3px}
+.page-head p{color:var(--sub);font-size:12px}
+.page-head .tag{margin-left:auto;font-size:11px;color:var(--accent);border:1px solid var(--line2);background:var(--card);padding:5px 11px;border-radius:7px}
+
+/* 通用卡片/网格 */
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g21{grid-template-columns:2fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:var(--shadow)}
+.card h3{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.card h3 .sub-r{margin-left:auto;font-size:11px;color:var(--muted);font-weight:400}
+
+/* KPI */
+.kpi{position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;right:-24px;top:-24px;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle,rgba(194,87,27,.12),transparent 70%)}
+.kpi .lbl{color:var(--sub);font-size:11px;display:flex;align-items:center;gap:7px}
+.kpi .lbl .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center}
+.kpi .num{font-size:28px;font-weight:700;margin:10px 0 4px;letter-spacing:.5px}
+.kpi .foot{font-size:11px;color:var(--muted)}
+.kpi .foot b{color:var(--ok)}
+.c-blue .ico{background:rgba(194,87,27,.12);color:var(--accent)}
+.c-green .ico{background:rgba(47,139,90,.13);color:var(--ok)}
+.c-violet .ico{background:rgba(138,91,181,.13);color:var(--violet)}
+.c-amber .ico{background:rgba(201,138,18,.13);color:var(--warn)}
+.c-blue .num{color:var(--accent)}.c-green .num{color:var(--ok)}.c-violet .num{color:var(--violet)}.c-amber .num{color:var(--warn)}
+
+/* 进度条 */
+.bar{height:7px;background:var(--line);border-radius:20px;overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0;transition:width 1.2s ease}
+.bar.g i{background:linear-gradient(90deg,#246b45,var(--ok))}
+.bar.a i{background:linear-gradient(90deg,#b9760c,var(--warn))}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:var(--muted);font-weight:500;padding:9px 10px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.3px}
+td{padding:11px 10px;border-bottom:1px solid rgba(231,215,193,.75);color:var(--sub);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(194,87,27,.05)}
+td b{color:var(--txt);font-weight:600}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+
+/* 徽章 */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.b-ok{background:rgba(47,139,90,.13);color:var(--ok)}
+.b-warn{background:rgba(201,138,18,.13);color:var(--warn)}
+.b-danger{background:rgba(193,69,47,.13);color:var(--danger)}
+.b-info{background:rgba(194,87,27,.13);color:var(--accent)}
+.b-violet{background:rgba(138,91,181,.13);color:var(--violet)}
+.b-gray{background:rgba(160,138,114,.14);color:var(--sub)}
+.dot-s{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+
+/* 按钮 */
+.btn{border:1px solid var(--line2);background:var(--card2);color:var(--txt);padding:6px 12px;border-radius:8px;font-size:11.5px;cursor:pointer;transition:.18s;font-family:inherit}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;color:#fffaf3;font-weight:600}
+.btn.ok{background:rgba(47,139,90,.13);border-color:rgba(47,139,90,.32);color:var(--ok)}
+.btn.sm{padding:4px 9px;font-size:10.5px}
+
+/* 流水线 */
+.pipe{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.stage{flex:1;min-width:120px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;position:relative}
+.stage:not(:last-child)::after{content:"›";position:absolute;right:-9px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:18px;z-index:2}
+.stage .st-n{font-size:10px;color:var(--muted)}
+.stage .st-t{font-size:12px;font-weight:600;margin:4px 0 8px}
+.stage .st-m{font-size:10px;color:var(--sub)}
+.stage .st-m b{color:var(--ok)}
+.st-done{border-color:rgba(47,139,90,.38)}
+.st-run{border-color:rgba(194,87,27,.55);box-shadow:0 0 0 1px rgba(194,87,27,.15) inset}
+
+/* 版本对比 */
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.diff-col{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:13px}
+.diff-col h4{font-size:12px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.diff-col.reco{border-color:rgba(47,139,90,.42)}
+.kv{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed rgba(160,138,114,.16);font-size:11.5px}
+.kv span{color:var(--muted)}.kv b{color:var(--txt);font-weight:500}
+
+/* 健康检查 */
+.health{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(231,215,193,.8)}
+.health:last-child{border-bottom:none}
+.h-ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
+.h-ico svg{width:17px;height:17px}
+.h-name{font-size:12px;font-weight:600}.h-desc{font-size:10.5px;color:var(--muted)}
+.h-right{margin-left:auto;text-align:right;font-size:11px;color:var(--sub)}
+
+/* 架构拓扑 */
+.topo{display:flex;flex-direction:column;gap:9px}
+.tlayer{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.tlayer .lv{width:46px;font-size:10px;color:var(--muted);font-weight:600;flex:none}
+.chip{font-size:11px;padding:5px 10px;border-radius:7px;background:rgba(194,87,27,.10);border:1px solid rgba(194,87,27,.22);color:#8a3d10}
+.chip.v{background:rgba(138,91,181,.10);border-color:rgba(138,91,181,.28);color:#6b3f96}
+.chip.g{background:rgba(47,139,90,.10);border-color:rgba(47,139,90,.28);color:#2f8b5a}
+
+/* 步骤 */
+.steps{display:flex;flex-direction:column;gap:0}
+.step{display:flex;gap:13px;position:relative;padding-bottom:18px}
+.step:not(:last-child)::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--line)}
+.step .sn{width:32px;height:32px;border-radius:50%;background:var(--card2);border:1px solid var(--line2);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;z-index:1}
+.step.done .sn{background:rgba(47,139,90,.15);border-color:var(--ok);color:var(--ok)}
+.step .sc b{font-size:12.5px}.step .sc p{font-size:11px;color:var(--sub);margin-top:2px}
+.step .sc code{background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:10.5px;color:var(--accent)}
+
+/* 决策标记 */
+.deci{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--violet);background:rgba(138,91,181,.10);border:1px solid rgba(138,91,181,.25);padding:2px 8px;border-radius:6px;margin-left:6px}
+
+.note{font-size:11px;color:var(--sub);background:var(--bg2);border-left:2px solid var(--accent);padding:10px 12px;border-radius:0 8px 8px 0;margin-top:12px}
+.note b{color:var(--accent)}
+
+/* OCR 工作台 */
+.drop{border:1.5px dashed var(--line2);border-radius:12px;background:var(--card2);padding:26px 18px;text-align:center;cursor:pointer;transition:.18s}
+.drop:hover,.drop.over{border-color:var(--accent);background:rgba(194,87,27,.07)}
+.drop svg{width:34px;height:34px;color:var(--accent);opacity:.85}
+.drop b{display:block;font-size:13px;margin:8px 0 4px}
+.drop span{font-size:11px;color:var(--muted)}
+.drop .file-name{margin-top:10px;font-size:11.5px;color:var(--accent);font-weight:600;word-break:break-all}
+.field{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:11.5px}
+.field label{width:70px;color:var(--sub);flex:none}
+.field input[type=number]{width:90px;padding:6px 9px;border:1px solid var(--line2);border-radius:7px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12px}
+.field .switch{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--sub)}
+.field .switch input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.hint-mini{font-size:10.5px;color:var(--muted);margin-top:-4px;margin-bottom:12px}
+.res-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.res-meta .badge{font-size:11px;padding:4px 10px}
+.res-text{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:12px 14px;font-size:12px;line-height:1.8;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;color:var(--txt);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.res-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.res-tabs .btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{text-align:center;color:var(--muted);font-size:11.5px;padding:34px 10px;border:1px dashed var(--line);border-radius:10px}
+
+/* 页脚原型说明 */
+.proto-banner{background:linear-gradient(90deg,rgba(194,87,27,.12),rgba(138,91,181,.08));border:1px solid var(--line2);border-radius:11px;padding:12px 15px;margin-bottom:18px;font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:10px}
+.proto-banner b{color:var(--txt)}
+.proto-banner .pill{margin-left:auto;font-size:10px;background:var(--card);border:1px solid var(--line2);padding:4px 10px;border-radius:20px;color:var(--accent);white-space:nowrap}
+
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g21{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.nav{flex-direction:row;flex-wrap:wrap}.g4,.g3,.g2,.diff{grid-template-columns:1fr}.topbar{padding:12px 16px}.content{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ 侧边栏 ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      </div>
+      <div class="brand-txt"><b>图纸归档中枢</b><span>Drawing Archive Hub · V3.0</span></div>
+    </div>
+    <div class="nav-label">工作台</div>
+    <nav class="nav" id="nav">
+      <a data-page="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>总览看板</a>
+      <a data-page="work" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>OCR 工作台<span class="badge b-ok" style="margin-left:auto;font-size:9px;padding:1px 6px">LIVE</span></a>
+      <a data-page="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>人工确认<span class="badge">23</span></a>
+      <a data-page="archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 11h16M4 15h16M4 19h16M4 3h16v18H4z"/></svg>图纸资产库</a>
+      <a data-page="pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-9 4 18 3-9h4"/></svg>处理链路</a>
+      <a data-page="health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>服务自检</a>
+      <div class="nav-label" style="padding-top:16px">工程</div>
+      <a data-page="api"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></svg>API 接口管理</a>
+      <a data-page="arch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>模块架构</a>
+      <a data-page="deploy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>部署向导</a>
+    </nav>
+    <div class="side-foot"><span class="dot"></span>系统运行中 · 只读模式已启用</div>
+  </aside>
+
+  <!-- ============ 主内容 ============ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb">图纸识别归档中枢 / <b id="crumb">OCR 工作台</b></div>
+      <div class="topbar-right">
+        <div class="sys-pill"><span class="dot"></span>OCR 服务正常</div>
+        <div class="sys-pill" style="color:var(--warn)"><span class="dot" style="background:var(--warn);box-shadow:0 0 8px var(--warn)"></span>磁盘 78%</div>
+        <div class="avatar">运</div>
+      </div>
+    </div>
+
+    <div class="content" id="dash">
+      <div class="proto-banner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c2571b" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <span>本页为<b>方案展示页</b>，指标数据为示意；<b>真实识别请切换到左侧「OCR 工作台」</b>。</span>
+        <span class="pill">点击左侧导航查看各界面</span>
+      </div>
+      <div class="page-head"><div><h1>总览看板</h1><p>批次进度、识别质量与资产增长一站式视图 · 数据更新于 2 分钟前</p></div><span class="tag">决策 1B · 按客户分层处理</span></div>
+
+      <div class="grid g4" style="margin-bottom:14px">
+        <div class="card kpi c-blue"><div class="lbl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></span>今日处理页数</div><div class="num">3,842</div><div class="foot">大客户 <b>2,510</b> · 小客户 998 · 零散 334</div></div>
+        <div class="card kpi c-green"><div class="lbl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></span>已归档图纸</div><div class="num">18,764</div><div class="foot">本周新增 <b>+1,206</b> 份</div></div>
+        <div class="card kpi c-violet"><div class="lbl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg></span>自动提取成功率</div><div class="num">87.4%</div><div class="foot">大客户 <b>91%</b> · 零散 63%</div></div>
+        <div class="card kpi c-amber"><div class="lbl"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg></span>待人工确认</div><div class="num">23</div><div class="foot">版本候选 14 · 低置信 9</div></div>
+      </div>
+
+      <div class="grid g21" style="margin-bottom:14px">
+        <div class="card">
+          <h3>批处理进度 <span class="sub-r">批次 #B-20261126-03 · 断点续跑已启用</span></h3>
+          <table>
+            <thead><tr><th>客户类型</th><th>文件数</th><th>进度</th><th>策略</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td><b>大客户 A 系列</b></td><td class="mono">1,240</td><td style="min-width:160px"><div style="display:flex;justify-content:space-between"><span>92%</span></div><div class="bar g"><i style="width:92%"></i></div></td><td><span class="badge b-gray">高质量 · 从严阈值</span></td><td><span class="badge b-info"><span class="dot-s"></span>处理中</span></td></tr>
+              <tr><td><b>小客户批次</b></td><td class="mono">860</td><td style="min-width:160px"><div style="display:flex;justify-content:space-between"><span>64%</span></div><div class="bar"><i style="width:64%"></i></div></td><td><span class="badge b-gray">平衡 · 标准阈值</span></td><td><span class="badge b-info"><span class="dot-s"></span>处理中</span></td></tr>
+              <tr><td><b>零散资料</b></td><td class="mono">410</td><td style="min-width:160px"><div style="display:flex;justify-content:space-between"><span>100%</span></div><div class="bar g"><i style="width:100%"></i></div></td><td><span class="badge b-gray">高自动 · 宽阈值</span></td><td><span class="badge b-ok"><span class="dot-s"></span>已完成</span></td></tr>
+              <tr><td><b>历史旧图治理</b></td><td class="mono">3,120</td><td style="min-width:160px"><div style="display:flex;justify-content:space-between"><span>31%</span></div><div class="bar a"><i style="width:31%"></i></div></td><td><span class="badge b-gray">低峰异步 · 限速</span></td><td><span class="badge b-warn"><span class="dot-s"></span>已限速</span></td></tr>
+            </tbody>
+          </table>
+          <div class="note">按决策 <b>1B</b>，大客户从严阈值保质量、零散放宽阈值提自动率；四档策略对应方案第七章的分客户指标口径。断点游标保证中断可续跑、已完成记录不重复处理。</div>
+        </div>
+        <div class="card">
+          <h3>识别质量指标 <span class="sub-r">对齐方案第七章</span></h3>
+          <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>归口准确率</span><b>94.2% <span style="color:var(--ok)">≥90%</span></b></div><div class="bar g"><i style="width:94%"></i></div></div>
+          <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>大客户图纸召回率</span><b>96.8% <span style="color:var(--ok)">≥95%</span></b></div><div class="bar g"><i style="width:97%"></i></div></div>
+          <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>报告页误判率</span><b>3.1% <span style="color:var(--ok)">≤5%</span></b></div><div class="bar g"><i style="width:31%"></i></div></div>
+          <div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>零件号提取 · 大客户</span><b>91.0% <span style="color:var(--ok)">≥85%</span></b></div><div class="bar g"><i style="width:91%"></i></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>零件号提取 · 零散</span><b>63.0% <span style="color:var(--warn)">≥60%</span></b></div><div class="bar a"><i style="width:63%"></i></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>最近归档 <span class="sub-r">全链路可追溯 · 点击可回溯至原始路径 / 页码 / 识别原文</span></h3>
+        <table>
+          <thead><tr><th>零件号</th><th>来源客户</th><th>识别置信度</th><th>版本</th><th>批次</th><th>归档时间</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td class="mono"><b>HT-2380-0451</b></td><td>大客户 A</td><td>0.97</td><td>v3</td><td class="mono">#B-1126-03</td><td class="mono">10:42:18</td><td><span class="badge b-ok">已归档</span></td></tr>
+            <tr><td class="mono"><b>HT-2380-0452</b></td><td>大客户 A</td><td>0.94</td><td>v1</td><td class="mono">#B-1126-03</td><td class="mono">10:41:55</td><td><span class="badge b-ok">已归档</span></td></tr>
+            <tr><td class="mono"><b>BR-1102-0098</b></td><td>小客户 B</td><td>0.88</td><td>v2</td><td class="mono">#B-1125-11</td><td class="mono">10:39:02</td><td><span class="badge b-ok">已归档</span></td></tr>
+            <tr><td class="mono"><b>ZZ-0088-2231</b></td><td>零散</td><td>0.71</td><td>—</td><td class="mono">#B-1125-11</td><td class="mono">10:37:44</td><td><span class="badge b-warn">待确认</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============ OCR 工作台（真实联动） ============ -->
+    <div class="content active" id="work">
+      <div class="proto-banner" style="background:linear-gradient(90deg,rgba(47,139,90,.12),rgba(194,87,27,.08))">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f8b5a" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+        <span><b>真实工作模式</b>：直连 <code class="mono" id="svc-url">http://127.0.0.1:8811</code> 的 PaddleOCR 引擎。上传图纸 <b>PDF 或图片</b> 即刻识别，结果为真实引擎输出（非示意数据）。</span>
+        <span class="pill" id="svc-state"><span class="dot-s" style="background:var(--muted)"></span> 检测中…</span>
+      </div>
+      <div class="page-head"><div><h1>OCR 识别工作台</h1><p>选择图纸文件 → 识别 → 查看中文原文与逐页结果 · 契约对齐 <code class="mono">POST /ocr</code></p></div><span class="tag" id="engine-tag">引擎：检测中</span></div>
+
+      <div class="grid g21">
+        <div class="card">
+          <h3>① 上传与识别 <span class="sub-r">单文件 · 图片或 PDF</span></h3>
+          <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff,image/*,application/pdf" hidden>
+          <div class="drop" id="drop">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <b>点击选择或拖拽图纸到这里</b>
+            <span>支持 PDF（逐页）/ PNG / JPG / BMP / TIFF · 上限 20MB</span>
+            <div class="file-name" id="file-name"></div>
+          </div>
+          <div style="margin-top:16px">
+            <div class="field"><label>DPI</label><input type="number" id="dpi" value="200" min="72" max="600"><span style="color:var(--muted)">72–600，越高越清晰但更慢</span></div>
+            <div class="field"><label>预处理</label><label class="switch"><input type="checkbox" id="preprocess" checked> 启用（缩放增强）</label></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:6px">
+            <button class="btn primary" id="run" style="flex:1;padding:9px" disabled><span id="run-txt">开始识别</span></button>
+            <button class="btn" id="clear">清空</button>
+          </div>
+          <div class="note" id="err" style="display:none;border-left-color:var(--danger);color:var(--danger)"></div>
+        </div>
+
+        <div class="card">
+          <h3>② 调用信息 <span class="sub-r">实时请求</span></h3>
+          <div class="kv"><span>接口</span><b class="mono">POST /ocr</b></div>
+          <div class="kv"><span>请求格式</span><b class="mono">multipart/form-data</b></div>
+          <div class="kv"><span>字段</span><b class="mono">image · dpi · preprocess</b></div>
+          <div class="kv"><span>返回 DTO</span><b class="mono">OcrResult</b></div>
+          <div class="kv"><span>扩展位</span><b class="mono">extension_data</b></div>
+          <div class="kv"><span>最近耗时</span><b id="last-cost">—</b></div>
+          <div class="note">返回结果与 Python <code>Arch.Contracts</code> 的 <code>OcrResult</code> 完全对齐；<code>boxes[].page</code> 标注 PDF 页码，<code>pages</code> 为总页数。</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>③ 识别结果 <span class="sub-r">中文原文 · 逐页明细</span></h3>
+        <div id="result-empty" class="empty">尚无结果。上传图纸并点击「开始识别」，识别原文将显示在这里。</div>
+        <div id="result-body" style="display:none">
+          <div class="res-meta" id="res-meta"></div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <b style="font-size:12px">识别原文</b>
+            <button class="btn sm" id="copy-text">复制</button>
+          </div>
+          <div class="res-text" id="res-text"></div>
+          <div style="display:flex;align-items:center;gap:8px;margin:16px 0 8px">
+            <b style="font-size:12px">文本行明细</b>
+            <span style="font-size:10.5px;color:var(--muted)" id="boxes-count"></span>
+          </div>
+          <div class="res-tabs" id="page-tabs"></div>
+          <table>
+            <thead><tr><th>页码</th><th>文本</th><th>置信度</th><th>坐标 (x,y,w,h)</th></tr></thead>
+            <tbody id="boxes-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 人工确认 ============ -->
+    <div class="content" id="review">
+      <div class="page-head"><div><h1>人工确认队列</h1><p>低置信、重复、版本候选、未归口项在此集中处理，异常不污染正式库</p></div><span class="tag">决策 2B · 半自动版本推荐 + 人工终裁</span></div>
+      <div class="grid g4" style="margin-bottom:14px">
+        <div class="card kpi c-amber"><div class="lbl">版本候选</div><div class="num">14</div><div class="foot">系统已给出推荐版本</div></div>
+        <div class="card kpi c-danger"><div class="lbl">低置信识别</div><div class="num">9</div><div class="foot">置信度 &lt; 0.75</div></div>
+        <div class="card kpi c-violet"><div class="lbl">未归口</div><div class="num">0</div><div class="foot">归口准确率达标</div></div>
+        <div class="card kpi c-blue"><div class="lbl">今日已消化</div><div class="num">37</div><div class="foot">平均耗时 <b>18 秒/项</b></div></div>
+      </div>
+
+      <div class="card">
+        <h3>版本候选详情 · HT-2380-0451 <span class="sub-r">系统推荐基于「修改时间 + 客户优先级」，人工仅做终裁</span></h3>
+        <div class="diff">
+          <div class="diff-col reco">
+            <h4><span class="badge b-ok"><span class="dot-s"></span>推荐版本</span> —— 建议归档</h4>
+            <div class="kv"><span>文件名</span><b class="mono">HT-2380-0451_v3.pdf</b></div>
+            <div class="kv"><span>修改时间</span><b>2026-11-18 16:22</b></div>
+            <div class="kv"><span>来源路径</span><b class="mono">\\srv\A客户\图纸\v3\</b></div>
+            <div class="kv"><span>内容哈希</span><b class="mono">a3f9…c21e</b></div>
+            <div class="kv"><span>识别零件号</span><b>HT-2380-0451</b></div>
+            <div class="kv"><span>推荐理由</span><b style="color:var(--ok)">时间最新 · 客户优先级高</b></div>
+          </div>
+          <div class="diff-col">
+            <h4><span class="badge b-gray">候选版本</span> —— 保留不覆盖</h4>
+            <div class="kv"><span>文件名</span><b class="mono">HT-2380-0451_v2.pdf</b></div>
+            <div class="kv"><span>修改时间</span><b>2026-09-03 09:10</b></div>
+            <div class="kv"><span>来源路径</span><b class="mono">\\srv\A客户\图纸\旧\</b></div>
+            <div class="kv"><span>内容哈希</span><b class="mono">7b12…e90a</b></div>
+            <div class="kv"><span>识别零件号</span><b>HT-2380-0451</b></div>
+            <div class="kv"><span>关系</span><b>同零件号 · 不同内容</b></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:9px;margin-top:15px;align-items:center">
+          <button class="btn ok" onclick="this.textContent='✓ 已采纳推荐并归档'">采纳推荐 · 归档 v3</button>
+          <button class="btn">保留两版</button>
+          <button class="btn">均驳回</button>
+          <span style="margin-left:auto;color:var(--muted);font-size:11px">采纳后仅归档 v3，v2 保留来源记录不覆盖</span>
+        </div>
+        <div class="note">按决策 <b>2B</b>，系统按「修改时间 + 客户优先级」给出推荐，人工只做确认，相比全人工（A）显著降低工作量；终裁权保留，避免误判。该能力在决策 6B 的扩展点上实现，不改动主流程。</div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>待确认列表</h3>
+        <table>
+          <thead><tr><th>类型</th><th>零件号 / 对象</th><th>置信度</th><th>来源客户</th><th>系统建议</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge b-violet">版本候选</span></td><td class="mono"><b>HT-2380-0451</b></td><td>0.96 / 0.94</td><td>大客户 A</td><td style="color:var(--ok)">归档 v3</td><td><button class="btn sm">处理</button></td></tr>
+            <tr><td><span class="badge b-danger">低置信</span></td><td class="mono"><b>ZZ-0088-2231</b></td><td>0.71</td><td>零散</td><td style="color:var(--warn)">人工核对图号</td><td><button class="btn sm">处理</button></td></tr>
+            <tr><td><span class="badge b-violet">版本候选</span></td><td class="mono"><b>BR-1102-0098</b></td><td>0.89 / 0.87</td><td>小客户 B</td><td style="color:var(--ok)">归档 v2</td><td><button class="btn sm">处理</button></td></tr>
+            <tr><td><span class="badge b-danger">低置信</span></td><td class="mono"><b>MY-4471-0092</b></td><td>0.68</td><td>小客户 C</td><td style="color:var(--warn)">扫描质量差 · 提高 DPI 重识别</td><td><button class="btn sm">处理</button></td></tr>
+          </tbody>
+        </table>
+        <div class="note">该队列是全部质量风险的汇聚出口（风险分析「发现一」）。按决策 <b>1B</b>，大客户项优先消化、零散项提高自动率；当前待确认 23 项，人力可覆盖。</div>
+      </div>
+    </div>
+
+    <!-- ============ 资产库 ============ -->
+    <div class="content" id="archive">
+      <div class="page-head"><div><h1>图纸资产库</h1><p>按零件号或客户检索已归档图纸，仅返回正式归档 PDF，不暴露原始路径</p></div><span class="tag">决策 3A · 源目录只读账号</span></div>
+      <div class="card" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 13px;color:var(--muted)">🔍 输入零件号 / 客户 / 图号检索…</div>
+        <button class="btn primary">检索</button>
+        <span class="badge b-ok" style="margin-left:6px"><span class="dot-s"></span>只读账号已启用 · 源目录安全</span>
+      </div>
+      <div class="grid g3">
+        <div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="badge b-info">图纸</span><span class="mono" style="font-weight:600">HT-2380-0451</span></div><div style="height:92px;background:repeating-linear-gradient(0deg,#f6ece0,#f6ece0 18px,#efe2d1 18px,#efe2d1 19px),repeating-linear-gradient(90deg,transparent,transparent 40px,#e6d5bf 40px,#e6d5bf 41px);border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:11px">矢量图纸预览</div><div class="kv" style="margin-top:8px"><span>客户</span><b>大客户 A</b></div><div class="kv"><span>版本 / 批次</span><b>v3 · #B-1126-03</b></div></div>
+        <div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="badge b-info">图纸</span><span class="mono" style="font-weight:600">BR-1102-0098</span></div><div style="height:92px;background:repeating-linear-gradient(0deg,#f6ece0,#f6ece0 18px,#efe2d1 18px,#efe2d1 19px),repeating-linear-gradient(90deg,transparent,transparent 40px,#e6d5bf 40px,#e6d5bf 41px);border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:11px">矢量图纸预览</div><div class="kv" style="margin-top:8px"><span>客户</span><b>小客户 B</b></div><div class="kv"><span>版本 / 批次</span><b>v2 · #B-1125-11</b></div></div>
+        <div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="badge b-info">图纸</span><span class="mono" style="font-weight:600">HT-2380-0452</span></div><div style="height:92px;background:repeating-linear-gradient(0deg,#f6ece0,#f6ece0 18px,#efe2d1 18px,#efe2d1 19px),repeating-linear-gradient(90deg,transparent,transparent 40px,#e6d5bf 40px,#e6d5bf 41px);border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:11px">矢量图纸预览</div><div class="kv" style="margin-top:8px"><span>客户</span><b>大客户 A</b></div><div class="kv"><span>版本 / 批次</span><b>v1 · #B-1126-03</b></div></div>
+      </div>
+      <div class="note">按决策 <b>3A</b>，程序以系统级只读账号访问源目录，从根本杜绝原始资产被改（风险 R9，影响极高）。对外接口仅返回已归档图纸 PDF。</div>
+    </div>
+
+    <!-- ============ 处理链路 ============ -->
+    <div class="content" id="pipeline">
+      <div class="page-head"><div><h1>处理链路监控</h1><p>先分类后识别，识别与判定分离；每步可插拔、可单独验证</p></div><span class="tag">决策 6B · 预留接口单实现</span></div>
+      <div class="card" style="margin-bottom:14px">
+        <h3>主链路 · 单份 PDF 实时处理</h3>
+        <div class="pipe">
+          <div class="stage st-done"><div class="st-n">01</div><div class="st-t">文件入库 / 去重</div><div class="st-m">哈希 <b>a3f9…c21e</b> · 仅识别一次</div></div>
+          <div class="stage st-done"><div class="st-n">02</div><div class="st-t">页面分类</div><div class="st-m">图纸 <b>4</b> · 报告 2 · 未知 0</div></div>
+          <div class="stage st-done"><div class="st-n">03</div><div class="st-t">图纸拆分</div><div class="st-m">按页拆分 <b>4 份</b> · 矢量保留</div></div>
+          <div class="stage st-run"><div class="st-n">04</div><div class="st-t">图号区域定位</div><div class="st-m">DPI <b>200</b> · 模板命中 A-03</div></div>
+          <div class="stage"><div class="st-n">05</div><div class="st-t">OCR 识别</div><div class="st-m">PaddleOCR · 待处理</div></div>
+          <div class="stage"><div class="st-n">06</div><div class="st-t">零件号解析</div><div class="st-m">正则规则 v2 · 待处理</div></div>
+          <div class="stage"><div class="st-n">07</div><div class="st-t">归档 / 记录</div><div class="st-m">按零件号 · 待处理</div></div>
+        </div>
+        <div class="note">按决策 <b>6B</b>，OCR 环节通过 <b>IOcrEngine</b> 接口调用，第一版仅实现 PaddleOCR；未来更换引擎无需改动调用方。分类与识别分离、先分类后识别，避免职责混淆导致误判。</div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Provider 三态切换 <span class="sub-r">验证左移</span></h3><table><thead><tr><th>能力</th><th>当前实现</th><th>可切换</th></tr></thead><tbody><tr><td>页面分类</td><td><span class="badge b-info">Real</span></td><td>Stub / Noop</td></tr><tr><td>区域定位</td><td><span class="badge b-info">Real</span></td><td>Stub / Noop</td></tr><tr><td>OCR 引擎</td><td><span class="badge b-info">Real · PaddleOCR</span></td><td>Stub / Noop</td></tr><tr><td>零件号解析</td><td><span class="badge b-info">Real</span></td><td>Stub / Noop</td></tr></tbody></table></div>
+        <div class="card"><h3>并发与限速 <span class="sub-r">防止压垮 OCR 服务</span></h3><div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>OCR 并发上限</span><b>2 / 2</b></div><div class="bar a"><i style="width:100%"></i></div></div><div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>任务队列长度</span><b>18 项</b></div><div class="bar"><i style="width:45%"></i></div></div><div><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>旧图限速（低峰）</span><b>启用 · 20 页/分</b></div><div class="bar g"><i style="width:35%"></i></div></div><div class="note">主服务并发上限 + OCR 侧队列，避免批量任务压垮识别服务（风险 R7）。</div></div>
+      </div>
+    </div>
+
+    <!-- ============ 服务自检 ============ -->
+    <div class="content" id="health">
+      <div class="page-head"><div><h1>服务自检</h1><p>一页查看全部组件状态，对应安装包「③一键自检.bat」</p></div><span class="tag" id="health-time">决策 4B · 未检测</span></div>
+      <div class="card" style="margin-bottom:14px">
+        <h3>实时探测 <span class="sub-r">点击调用真实 /health 与 /ready</span></h3>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="btn primary" id="health-run">立即自检</button>
+          <span style="font-size:11px;color:var(--muted)" id="health-hint">下方「OCR 服务」行将在自检后显示真实状态与引擎信息</span>
+        </div>
+        <div id="health-live" class="res-meta" style="margin-top:12px"></div>
+      </div>
+      <div class="grid g21">
+        <div class="card">
+          <h3>组件健康检查 <span class="sub-r"><span class="badge b-ok">全部正常</span></span></h3>
+          <div class="health"><div class="h-ico" style="background:rgba(194,87,27,.12);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><div><div class="h-name">主服务 FastAPI (Python) Web API</div><div class="h-desc">http://localhost:5000/healthz</div></div><div class="h-right"><b style="color:var(--ok)">正常</b><br>响应 42ms</div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(138,91,181,.13);color:var(--violet)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><div class="h-name">OCR 服务 · PaddleOCR</div><div class="h-desc" id="health-ocr-desc">http://127.0.0.1:8811/health · 模型已加载</div></div><div class="h-right" id="health-ocr-right"><b style="color:var(--ok)">正常</b><br>响应 118ms</div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(47,139,90,.13);color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/></svg></div><div><div class="h-name">SQLite 数据库</div><div class="h-desc">data/archive.db · 可读写</div></div><div class="h-right"><b style="color:var(--ok)">正常</b><br>18,764 条记录</div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(201,138,18,.13);color:var(--warn)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v13H3zM3 11h18M7 7V4h10v3"/></svg></div><div><div class="h-name">存储目录（四类分离）</div><div class="h-desc">正式 / 原始 / 待确认 / 批次</div></div><div class="h-right"><b style="color:var(--warn)">注意</b><br>容量 78%</div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(47,139,90,.13);color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div><div class="h-name">源目录只读账号</div><div class="h-desc">\\\\srv\\drawings · 系统级只读</div></div><div class="h-right"><b style="color:var(--ok)">已启用</b><br>只读</div></div>
+        </div>
+        <div class="card">
+          <h3>容量与保护策略 <span class="sub-r">决策 4B</span></h3>
+          <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>已用容量</span><b style="color:var(--warn)">3.9 TB / 5.0 TB</b></div><div class="bar a" style="height:9px"><i style="width:78%"></i></div></div>
+          <div class="kv"><span>告警阈值</span><b>80%</b></div>
+          <div class="kv"><span>停收阈值</span><b style="color:var(--danger)">90%</b></div>
+          <div class="kv"><span>达到停收阈值动作</span><b>自动停收 + 告警</b></div>
+          <div class="kv"><span>扩容后</span><b>自动恢复入库</b></div>
+          <div class="kv"><span>自动删除策略</span><b style="color:var(--ok)">不启用（长期保留）</b></div>
+          <div class="kv"><span>备份</span><b>每日 02:00 · 已启用</b></div>
+          <div class="note">按决策 <b>4B</b>，磁盘达到 90% 自动停止入库并告警，避免满盘写入导致数据不一致（可控失败）；扩容后自动恢复。与「不设自动删除」（风险 R10）策略一致。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ API 接口管理 ============ -->
+    <div class="content" id="api">
+      <div class="page-head"><div><h1>API 接口管理</h1><p>Mod.Api · 对外只读接口的统一登记、鉴权、限流与版本管理（原方案 S13）</p></div><span class="tag">契约层 Arch.Contracts 统一出口</span></div>
+      <div class="proto-banner">📌 <b>接口管理入口在这里</b>：<code>Mod.Api</code> 是本系统唯一的对外 HTTP 出口，所有端点登记在下表；内部模块间调用走 <code>Arch.Contracts</code>，不对外暴露。<span class="pill">7 个对外端点</span></div>
+
+      <div class="grid g21">
+        <div class="card">
+          <h3>对外端点清单 <span class="sub-r">全部只读 · 无写操作</span></h3>
+          <table>
+            <thead><tr><th>端点</th><th>方法</th><th>说明</th><th>鉴权</th><th>限流</th><th>版本</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td class="mono"><b>/api/v1/parts/{partNo}</b></td><td><span class="badge b-gray">GET</span></td><td>按零件号查归档图纸</td><td>API Key</td><td>60 次/分</td><td class="mono">v1</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v1/parts/search</b></td><td><span class="badge b-gray">GET</span></td><td>多条件检索（客户/图号/版本）</td><td>API Key</td><td>30 次/分</td><td class="mono">v1</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v1/parts/{id}/file</b></td><td><span class="badge b-gray">GET</span></td><td>下载已归档图纸 PDF</td><td>API Key</td><td>20 次/分</td><td class="mono">v1</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v1/batches/{id}</b></td><td><span class="badge b-gray">GET</span></td><td>批次处理进度与结果统计</td><td>API Key</td><td>60 次/分</td><td class="mono">v1</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v1/review/queue</b></td><td><span class="badge b-gray">GET</span></td><td>待确认队列（按客户分层）</td><td>内部令牌</td><td>30 次/分</td><td class="mono">v1</td><td><span class="badge b-warn">仅内网</span></td></tr>
+              <tr><td class="mono"><b>/healthz</b></td><td><span class="badge b-gray">GET</span></td><td>主服务健康自检</td><td>无需</td><td>不限制</td><td class="mono">—</td><td><span class="badge b-ok">已启用</span></td></tr>
+              <tr><td class="mono"><b>/api/v2/parts/search</b></td><td><span class="badge b-gray">GET</span></td><td>检索增强版（预留）</td><td>API Key</td><td>待定</td><td class="mono">v2</td><td><span class="badge b-gray">契约冻结</span></td></tr>
+            </tbody>
+          </table>
+          <div class="note">按决策 <b>3A</b>，所有对外接口<b>只返回已归档图纸</b>，绝不透传源目录路径；源目录以系统级只读账号访问，从根本杜绝原始资产被改（风险 R9）。</div>
+        </div>
+
+        <div class="card">
+          <h3>API Key 与配额 <span class="sub-r">3 个调用方</span></h3>
+          <div class="kv"><span>大客户 A · 生产</span><b><span class="badge b-ok">正常</span> 42 次/分</b></div>
+          <div class="kv"><span>ERP 集成 · 生产</span><b><span class="badge b-ok">正常</span> 18 次/分</b></div>
+          <div class="kv"><span>小客户 B · 试用</span><b><span class="badge b-warn">接近上限</span> 27 次/分</b></div>
+          <div class="kv"><span>默认限流策略</span><b>60 次/分 · 突发 10</b></div>
+          <div class="kv"><span>鉴权方式</span><b>Header <code>X-API-Key</code></b></div>
+          <div class="kv"><span>密钥轮换</span><b>90 天 · 支持双密钥过渡</b></div>
+          <div class="kv"><span>调用日志</span><b>全量入审计层 · 保留 180 天</b></div>
+          <div class="note">超限返回 <code>429</code> 并写入审计；<code>config/appsettings.json</code> 集中配置，改限流无需重新编译（决策 6B 预留接口）。</div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <h3>版本与契约管理 <span class="sub-r">决策 6B</span></h3>
+          <div class="kv"><span>当前稳定版</span><b class="mono">v1 · 冻结</b></div>
+          <div class="kv"><span>契约载体</span><b>Arch.Contracts · DTO + 接口签名</b></div>
+          <div class="kv"><span>兼容策略</span><b>只增不删 · 废弃字段保留 2 个版本</b></div>
+          <div class="kv"><span>版本路由</span><b>URL 路径版本化（/api/v1、/api/v2）</b></div>
+          <div class="kv"><span>v2 状态</span><b><span class="badge b-gray">契约已冻结，实现待排期</span></b></div>
+          <div class="note">对外 API 与内部 Provider 扩展点分开管理：对外走版本化 HTTP 契约；对内（<code>IOcrEngine</code> / <code>IVersionPolicy</code> 等）走依赖注入，不暴露到网络层。</div>
+        </div>
+        <div class="card">
+          <h3>调用概览 <span class="sub-r">近 24 小时</span></h3>
+          <div class="grid g3">
+            <div class="kpi c-blue"><div class="lbl">总调用</div><div class="num">12,486</div><div class="foot">成功 <b>99.2%</b></div></div>
+            <div class="kpi c-green"><div class="lbl">平均响应</div><div class="num">86<span style="font-size:14px">ms</span></div><div class="foot">P95 <b>210ms</b></div></div>
+            <div class="kpi c-amber"><div class="lbl">限流拦截</div><div class="num">37</div><div class="foot">占比 <b>0.3%</b></div></div>
+          </div>
+          <h3 style="margin-top:18px">端点健康</h3>
+          <div class="health"><div class="h-ico" style="background:rgba(47,139,90,.13);color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></div><div><div class="h-name">只读查询类 · 5 个端点</div><div class="h-desc">parts / search / file / batches / healthz</div></div><div class="h-right"><b style="color:var(--ok)">全部正常</b><br>响应 42–130ms</div></div>
+          <div class="health"><div class="h-ico" style="background:rgba(201,138,18,.13);color:var(--warn)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><div class="h-name">待确认队列端点</div><div class="h-desc">仅内网访问 · 不对外开放</div></div><div class="h-right"><b style="color:var(--warn)">内网可用</b><br>响应 58ms</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 模块架构 ============ -->
+    <div class="content" id="arch">
+      <div class="page-head"><div><h1>模块架构</h1><p>7+1 个工程，按可独立部署 / 可独立验证划界</p></div><span class="tag">决策 5A · 维持 7+1</span></div>
+      <div class="grid g21">
+        <div class="card">
+          <h3>分层拓扑</h3>
+          <div class="topo">
+            <div class="tlayer"><span class="lv">L4 接口</span><span class="chip">Mod.Api · 对外只读 API / 自检页 / CLI</span></div>
+            <div class="tlayer"><span class="lv">L3 编排</span><span class="chip">Mod.Scheduler · 调度/断点</span><span class="chip">Mod.Archive · 归档/人工队列</span><span class="chip">Mod.Audit · 审计/报表</span></div>
+            <div class="tlayer"><span class="lv">L2 能力</span><span class="chip v">Mod.Recognition · 分类|拆分|定位|OCR|解析</span></div>
+            <div class="tlayer"><span class="lv">L1 基础</span><span class="chip">Mod.Ingest · 扫描/归口/去重</span></div>
+            <div class="tlayer"><span class="lv">L0 契约</span><span class="chip g">Arch.Contracts · DTO + 接口（预留载体）</span></div>
+            <div class="tlayer"><span class="lv">独立</span><span class="chip v">Ocr.Service · Python / PaddleOCR</span><span style="font-size:10px;color:var(--muted)">↕ HTTP 本地回环 · 随整套包部署</span></div>
+          </div>
+          <div class="note">按决策 <b>5A</b>，沿用 V2 划分。上层依赖下层、跨模块只经契约层通信；识别链路合并为单模块、内部 5 个 Provider 可插拔，兼顾工程数量与独立验证。</div>
+        </div>
+        <div class="card">
+          <h3>接口预留清单 <span class="sub-r">决策 6B</span></h3>
+          <table><thead><tr><th>模块</th><th>预留扩展点</th></tr></thead><tbody>
+            <tr><td>Ingest</td><td>IHashPolicy / IGovernanceRule</td></tr>
+            <tr><td>Recognition</td><td>IOcrEngine / ITemplateProvider</td></tr>
+            <tr><td>Scheduler</td><td>IRetryPolicy / ICheckpointStore</td></tr>
+            <tr><td>Archive</td><td>INamingRule / IVersionPolicy</td></tr>
+            <tr><td>Audit</td><td>IAuditSink</td></tr>
+          </tbody></table>
+          <div class="note">接口冻结 + 版本化 + Adapter 兼容；只预留「确定会变」的维度，避免过度设计（风险 E-B）。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>已固化的六项决策</h3>
+        <table><thead><tr><th>决策</th><th>选择</th><th>落地位置</th></tr></thead><tbody>
+          <tr><td>1 · 人工容量与自动化率</td><td><span class="badge b-info">B 分层处理</span></td><td>批次策略 / 待确认队列优先级</td></tr>
+          <tr><td>2 · 版本候选判定</td><td><span class="badge b-info">B 半自动推荐 + 人工终裁</span></td><td>版本候选详情 / IVersionPolicy</td></tr>
+          <tr><td>3 · 源目录只读</td><td><span class="badge b-info">A 只读账号</span></td><td>服务自检 / 资产库安全标识</td></tr>
+          <tr><td>4 · 磁盘将满动作</td><td><span class="badge b-info">B 自动停收 + 告警</span></td><td>容量与保护策略</td></tr>
+          <tr><td>5 · 模块粒度</td><td><span class="badge b-info">A 维持 7+1</span></td><td>模块架构拓扑</td></tr>
+          <tr><td>6 · OCR 引擎路线</td><td><span class="badge b-info">B 预留接口单实现</span></td><td>Provider 三态 / IOcrEngine</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <!-- ============ 部署向导 ============ -->
+    <div class="content" id="deploy">
+      <div class="page-head"><div><h1>Windows 傻瓜式部署向导</h1><p>交付一个绿色安装包，双击 4 个 bat 完成全部部署，目标机零运行时依赖</p></div><span class="tag">生成安装包 · DrawingArchiveHub-Setup</span></div>
+      <div class="grid g21">
+        <div class="card">
+          <h3>安装流程（4 个一键脚本）</h3>
+          <div class="steps">
+            <div class="step done"><div class="sn">✓</div><div class="sc"><b>①一键安装.bat</b><p>端口预检 → 建四类目录 → 初始化 SQLite → 释放内置 Python 与模型 → 写默认配置 → 建桌面快捷方式</p></div></div>
+            <div class="step done"><div class="sn">✓</div><div class="sc"><b>②一键启动.bat</b><p>先启 OCR 等待 /health 就绪 → 再启主服务 → 自动打开自检页 <code>http://localhost:5000/healthz</code></p></div></div>
+            <div class="step done"><div class="sn">✓</div><div class="sc"><b>③一键自检.bat</b><p>检查全组件 → 识别内置样例图 → 跑样例 PDF 端到端 → 输出一页式结果</p></div></div>
+            <div class="step"><div class="sn">4</div><div class="sc"><b>④一键卸载.bat</b><p>停服务 → 移除服务注册 → 删快捷方式；<code>data/</code> 与 <code>config/</code> 默认保留</p></div></div>
+          </div>
+          <div class="note">可选「安装为Windows服务.bat」用 NSSM 注册开机自启 + 失败重启，满足长期无人值守。主服务自包含发布、OCR 内置 Python 与模型，目标机无需装任何运行时。</div>
+        </div>
+        <div class="card">
+          <h3>安装包内容</h3>
+          <div class="kv"><span>主服务</span><b>app/ · 自包含发布</b></div>
+          <div class="kv"><span>OCR 服务</span><b>ocr-service/ · 内置 Python+模型</b></div>
+          <div class="kv"><span>配置</span><b>config/ · 2 个文件</b></div>
+          <div class="kv"><span>数据</span><b>data/ · 独立于程序目录</b></div>
+          <div class="kv"><span>样本</span><b>samples/ · 自检样例</b></div>
+          <div class="kv"><span>依赖安装</span><b>零（免运行时）</b></div>
+          <div class="kv"><span>升级策略</span><b>仅覆盖程序目录，不丢数据</b></div>
+          <div class="note">按风险分析「工程风险」，<code>data/</code> 与 <code>config/</code> 独立于程序目录，避免卸载/升级误删资产（风险 E-F）。</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ===== 配置：同源优先，本地直开回退 8811 ===== */
+const OCR_BASE = (location.protocol === 'http:' || location.protocol === 'https:')
+  ? location.origin : 'http://127.0.0.1:8811';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const titles={dash:'总览看板',work:'OCR 工作台',review:'人工确认',archive:'图纸资产库',pipeline:'处理链路',health:'服务自检',api:'API 接口管理',arch:'模块架构',deploy:'部署向导'};
+
+/* ===== 导航切换 ===== */
+document.querySelectorAll('#nav a').forEach(a=>{
+  a.addEventListener('click',()=>{
+    const p=a.dataset.page;
+    document.querySelectorAll('#nav a').forEach(x=>x.classList.remove('active'));
+    a.classList.add('active');
+    document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
+    document.getElementById(p).classList.add('active');
+    document.getElementById('crumb').textContent=titles[p];
+    window.scrollTo({top:0,behavior:'smooth'});
+    setTimeout(()=>document.querySelectorAll('#'+p+' .bar i').forEach(i=>{const w=i.style.width;i.style.width='0';requestAnimationFrame(()=>i.style.width=w)}),50);
+    if(p==='health') runSelfCheck();
+  });
+});
+window.addEventListener('load',()=>{
+  setTimeout(()=>document.querySelectorAll('#dash .bar i').forEach(i=>i.style.width=i.style.width),200);
+  $('svc-url').textContent = OCR_BASE;
+  probeService();
+});
+
+/* ===== 服务探测 ===== */
+async function probeService(){
+  try{
+    const t0=performance.now();
+    const r=await fetch(OCR_BASE+'/health',{cache:'no-store'});
+    const ms=Math.round(performance.now()-t0);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const eng=d.engine||{};
+    const ok=eng.status==='ok' && d.status==='ok';
+    $('svc-state').innerHTML='<span class="dot-s" style="background:'+(ok?'var(--ok)':'var(--warn)')+'"></span> '+(ok?'服务在线':'服务降级');
+    $('engine-tag').textContent='引擎：'+(eng.engine||'?')+(eng.model_loaded?' · 已加载':' · 未加载');
+    $('svc-state').dataset.ok = ok ? '1':'0';
+    return true;
+  }catch(e){
+    $('svc-state').innerHTML='<span class="dot-s" style="background:var(--danger)"></span> 服务不可达';
+    $('engine-tag').textContent='引擎：连接失败';
+    $('svc-state').dataset.ok='0';
+    return false;
+  }
+}
+
+/* ===== 一键自检 ===== */
+async function runSelfCheck(){
+  const btn=$('health-run');
+  btn.disabled=true; btn.innerHTML='<span class="spin"></span>检测中…';
+  $('health-time').textContent='决策 4B · 检测中';
+  try{
+    const t0=performance.now();
+    const [hr,rr]=await Promise.all([
+      fetch(OCR_BASE+'/health',{cache:'no-store'}),
+      fetch(OCR_BASE+'/ready',{cache:'no-store'})
+    ]);
+    const ms=Math.round(performance.now()-t0);
+    const h=await hr.json(), rd=await rr.json();
+    const eng=h.engine||{};
+    const ok=h.status==='ok' && eng.status==='ok' && rd.ready===true;
+    const stamp=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    $('health-time').textContent='决策 4B · '+stamp+' 已检测';
+    $('health-ocr-desc').textContent=OCR_BASE+'/health · 引擎 '+esc(eng.engine||'?')+(eng.model_loaded?' · 模型已加载':'');
+    $('health-ocr-right').innerHTML='<b style="color:'+(ok?'var(--ok)':'var(--warn)')+'">'+(ok?'正常':'降级')+'</b><br>响应 '+ms+'ms';
+    $('health-live').innerHTML=
+      '<span class="badge '+(ok?'b-ok':'b-warn')+'">OCR '+esc(h.status||'?')+'</span>'+
+      '<span class="badge b-info">引擎 '+esc(eng.engine||'?')+'</span>'+
+      '<span class="badge '+((eng.model_loaded)?'b-ok':'b-warn')+'">模型 '+((eng.model_loaded)?'已加载':'未加载')+'</span>'+
+      '<span class="badge '+((rd.ready)?'b-ok':'b-warn')+'">就绪 '+((rd.ready)?'true':'false')+'</span>'+
+      '<span class="badge b-gray">'+ms+'ms</span>';
+    $('health-hint').textContent='已调用真实 /health 与 /ready';
+    await probeService();
+  }catch(e){
+    $('health-time').textContent='决策 4B · 检测失败';
+    $('health-live').innerHTML='<span class="badge b-danger">连接失败：'+esc(e.message)+'</span>';
+    $('health-ocr-desc').textContent=OCR_BASE+'/health · 连接失败';
+    $('health-ocr-right').innerHTML='<b style="color:var(--danger)">不可达</b>';
+  }finally{
+    btn.disabled=false; btn.textContent='立即自检';
+  }
+}
+$('health-run').addEventListener('click',runSelfCheck);
+
+/* ===== OCR 工作台 ===== */
+let pickedFile=null, lastResult=null, activePage=1;
+const drop=$('drop'), fileInput=$('file');
+drop.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',()=>{ if(fileInput.files[0]) setFile(fileInput.files[0]); });
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) setFile(f); });
+function setFile(f){
+  pickedFile=f;
+  $('file-name').textContent='已选择：'+f.name+'（'+(f.size/1024/1024).toFixed(2)+' MB）';
+  $('run').disabled=false;
+  hideErr();
+}
+function hideErr(){ $('err').style.display='none'; $('err').textContent=''; }
+function showErr(msg){ $('err').style.display='block'; $('err').textContent='错误：'+msg; }
+
+$('run').addEventListener('click',async()=>{
+  if(!pickedFile) return;
+  const btn=$('run'); btn.disabled=true;
+  $('run-txt').innerHTML='<span class="spin"></span>识别中…';
+  hideErr();
+  const t0=performance.now();
+  try{
+    const fd=new FormData();
+    fd.append('image',pickedFile,pickedFile.name);
+    fd.append('dpi',String(parseInt($('dpi').value||'200',10)));
+    fd.append('preprocess',$('preprocess').checked?'true':'false');
+    const r=await fetch(OCR_BASE+'/ocr',{method:'POST',body:fd});
+    const d=await r.json();
+    const ms=Math.round(performance.now()-t0);
+    $('last-cost').textContent=ms+' ms';
+    if(!r.ok){
+      const e=d.error||{};
+      showErr((e.message||('HTTP '+r.status))+(e.code?' ['+e.code+']':''));
+      return;
+    }
+    renderResult(d);
+  }catch(e){
+    showErr(e.message||'请求失败，请确认 OCR 服务已启动');
+  }finally{
+    btn.disabled=false; $('run-txt').textContent='开始识别';
+  }
+});
+
+$('clear').addEventListener('click',()=>{
+  pickedFile=null; lastResult=null; activePage=1;
+  fileInput.value=''; $('file-name').textContent=''; $('run').disabled=true;
+  $('result-empty').style.display='block'; $('result-body').style.display='none';
+  $('last-cost').textContent='—'; hideErr();
+});
+
+function renderResult(d){
+  lastResult=d; activePage=1;
+  $('result-empty').style.display='none'; $('result-body').style.display='block';
+  const ext=d.extension_data||{};
+  $('res-meta').innerHTML=
+    '<span class="badge b-ok">成功</span>'+
+    '<span class="badge b-info">引擎 '+esc(d.engine)+'</span>'+
+    '<span class="badge b-violet">页数 '+(d.pages||1)+'</span>'+
+    '<span class="badge '+(d.confidence>=0.75?'b-ok':'b-warn')+'">置信度 '+Number(d.confidence||0).toFixed(3)+'</span>'+
+    '<span class="badge b-gray">来源 '+esc(ext.source_type||'image')+'</span>';
+  $('res-text').textContent=d.text||'（未识别到文本）';
+  const boxes=d.boxes||[];
+  $('boxes-count').textContent='共 '+boxes.length+' 行';
+  const pages=[...new Set(boxes.map(b=>b.page||1))].sort((a,b)=>a-b);
+  if(!pages.length) pages.push(1);
+  $('page-tabs').innerHTML=pages.map(p=>'<button class="btn sm'+(p===1?' active':'')+'" data-p="'+p+'">第 '+p+' 页</button>').join('');
+  $('page-tabs').querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{
+    activePage=Number(btn.dataset.p);
+    $('page-tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===btn));
+    renderBoxes();
+  }));
+  renderBoxes();
+}
+function renderBoxes(){
+  const boxes=(lastResult?.boxes||[]).filter(b=>(b.page||1)===activePage);
+  $('boxes-body').innerHTML=boxes.length
+    ? boxes.map(b=>'<tr><td class="mono">'+(b.page||1)+'</td><td>'+esc(b.text)+'</td><td>'+Number(b.confidence||0).toFixed(2)+'</td><td class="mono">'+[b.x,b.y,b.w,b.h].map(v=>Number(v||0).toFixed(0)).join(', ')+'</td></tr>').join('')
+    : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">本页无文本行</td></tr>';
+}
+$('copy-text').addEventListener('click',async()=>{
+  const t=$('res-text').textContent;
+  try{ await navigator.clipboard.writeText(t); $('copy-text').textContent='已复制'; }
+  catch(e){ $('copy-text').textContent='复制失败'; }
+  setTimeout(()=>$('copy-text').textContent='复制',1500);
+});
+</script>
+</body>
+</html>

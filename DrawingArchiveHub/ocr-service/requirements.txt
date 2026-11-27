@@ -1,0 +1,9 @@
+fastapi==0.128.2
+uvicorn==0.40.0
+python-multipart==0.0.34
+pydantic==2.14.4
+pillow==13.0.0
+numpy==2.4.6
+pypdfium2==5.15.2
+# 真引擎（随包内置）：paddlepaddle==2.6.2 / paddleocr==2.10.0
+# 完整清单见 requirements-all.txt，由 一键安装.bat 全离线安装

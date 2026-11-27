@@ -1,0 +1,74 @@
+{
+  "fingerprint": "8384084aee157eb9",
+  "interfaces": {
+    "OcrEngine": [
+      "close()->None",
+      "health()->dict",
+      "recognize(image:bytes, options:OcrOptions)->OcrResult",
+      "warmup()->None"
+    ],
+    "PageClassifier": [
+      "classify(page:PageContext)->float"
+    ],
+    "Splitter": [
+      "split(page:PageContext)->list[PageContext]"
+    ],
+    "RegionLocator": [
+      "locate(page:PageContext)->list[PageContext]"
+    ],
+    "PartNumberParser": [
+      "parse(ocr_result:OcrResult)->RecognizedDrawing | None"
+    ],
+    "TemplateProvider": [
+      "get(key:str)->dict"
+    ],
+    "RecognitionPipeline": [
+      "run(page:PageContext)->RecognizedDrawing"
+    ],
+    "SourceScanner": [
+      "scan(source:str)->list[str]"
+    ],
+    "HashPolicy": [
+      "compute(path:str)->str"
+    ],
+    "GovernanceRule": [
+      "apply(path:str)->str"
+    ],
+    "TaskQueue": [
+      "enqueue(task:dict)->str",
+      "run()->None"
+    ],
+    "RetryPolicy": [
+      "should_retry(attempt:int, error:Exception)->bool"
+    ],
+    "CheckpointStore": [
+      "load()->dict",
+      "save(state:dict)->None"
+    ],
+    "NamingRule": [
+      "name(drawing:RecognizedDrawing)->str"
+    ],
+    "VersionPolicy": [
+      "decide(candidates:list[DrawingCandidate])->VersionDecision"
+    ],
+    "ReviewSink": [
+      "submit(item:ReviewItem)->None"
+    ],
+    "Archiver": [
+      "archive(drawing:RecognizedDrawing)->VersionDecision"
+    ],
+    "AuditSink": [
+      "write(record:AuditRecord)->None"
+    ],
+    "AuditLog": [
+      "query(target:str)->list[AuditRecord]",
+      "write(record:AuditRecord)->None"
+    ],
+    "DomainEventPublisher": [
+      "publish(event:DomainEvent)->None"
+    ],
+    "ExternalApiAccessPolicy": [
+      "allow(principal:str, resource:str)->bool"
+    ]
+  }
+}

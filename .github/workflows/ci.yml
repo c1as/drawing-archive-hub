@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Python 3.11 · pytest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: DrawingArchiveHub
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: DrawingArchiveHub/pyproject.toml
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+
+      - name: Run unit tests
+        run: python -m pytest tests/ -q
+
+      - name: Verify contracts baseline
+        run: python -m arch_contracts.verify
+
+  webui-check:
+    name: WebUI static check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract inline JS and run node --check
+        run: |
+          python - <<'PY'
+          import re, pathlib
+          html = pathlib.Path("图纸识别归档中枢-WebUI-V4.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.S | re.I)
+          pathlib.Path("/tmp/webui_inline.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/webui_inline.js

@@ -1,0 +1,318 @@
+{
+  "generated": "20261126_214245",
+  "engine": "paddle",
+  "rows": [
+    {
+      "image": "1922、T411188R29-000_0版 采购.pdf",
+      "gt": "T411188R29",
+      "dpi": 150,
+      "seconds": 1.379,
+      "confidence": 0.959,
+      "lines": 109,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T1",
+        "T411188R15",
+        "T411188R29",
+        "T9198"
+      ]
+    },
+    {
+      "image": "1922、T411188R29-000_0版 采购.pdf",
+      "gt": "T411188R29",
+      "dpi": 200,
+      "seconds": 1.653,
+      "confidence": 0.9442,
+      "lines": 118,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T411188R15",
+        "T411188R29",
+        "T9198"
+      ]
+    },
+    {
+      "image": "1922、T411188R29-000_0版 采购.pdf",
+      "gt": "T411188R29",
+      "dpi": 300,
+      "seconds": 1.745,
+      "confidence": 0.9502,
+      "lines": 117,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T411188R15",
+        "T411188R29"
+      ]
+    },
+    {
+      "image": "1982、TD90320R167_CRC-000_0版 采购.pdf",
+      "gt": "TD90320R167",
+      "dpi": 150,
+      "seconds": 1.153,
+      "confidence": 0.9696,
+      "lines": 53,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T1",
+        "T404167R01",
+        "T9198",
+        "TD90320B167",
+        "TD90320P167",
+        "TD90320R167"
+      ]
+    },
+    {
+      "image": "1982、TD90320R167_CRC-000_0版 采购.pdf",
+      "gt": "TD90320R167",
+      "dpi": 200,
+      "seconds": 1.229,
+      "confidence": 0.9534,
+      "lines": 57,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T1",
+        "T9198",
+        "TD90320B167",
+        "TD90320P167",
+        "TD90320R167"
+      ]
+    },
+    {
+      "image": "1982、TD90320R167_CRC-000_0版 采购.pdf",
+      "gt": "TD90320R167",
+      "dpi": 300,
+      "seconds": 1.355,
+      "confidence": 0.9443,
+      "lines": 60,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T1",
+        "T919８",
+        "TD90320B167",
+        "TD90320P167",
+        "TD90320R167"
+      ]
+    },
+    {
+      "image": "2007、T403086R13-000_0版采购.pdf",
+      "gt": "T403086R13",
+      "dpi": 150,
+      "seconds": 1.159,
+      "confidence": 0.9587,
+      "lines": 50,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T1",
+        "T115325",
+        "T1591",
+        "T403086R13",
+        "T403086R14",
+        "T9198"
+      ]
+    },
+    {
+      "image": "2007、T403086R13-000_0版采购.pdf",
+      "gt": "T403086R13",
+      "dpi": 200,
+      "seconds": 0.859,
+      "confidence": 0.9726,
+      "lines": 51,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T1",
+        "T115325",
+        "T1591",
+        "T403086R13",
+        "T403086R14",
+        "T9198"
+      ]
+    },
+    {
+      "image": "2007、T403086R13-000_0版采购.pdf",
+      "gt": "T403086R13",
+      "dpi": 300,
+      "seconds": 0.976,
+      "confidence": 0.964,
+      "lines": 50,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T1",
+        "T115325",
+        "T1591",
+        "T403086R13",
+        "T403086R14",
+        "T9198"
+      ]
+    },
+    {
+      "image": "2045、TD90544R297-000_0版 采购.pdf",
+      "gt": "TD90544R297",
+      "dpi": 150,
+      "seconds": 1.204,
+      "confidence": 0.9422,
+      "lines": 71,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T412400R01",
+        "TD90544R297"
+      ]
+    },
+    {
+      "image": "2045、TD90544R297-000_0版 采购.pdf",
+      "gt": "TD90544R297",
+      "dpi": 200,
+      "seconds": 1.358,
+      "confidence": 0.9539,
+      "lines": 71,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T412400R01",
+        "TD90544R297"
+      ]
+    },
+    {
+      "image": "2045、TD90544R297-000_0版 采购.pdf",
+      "gt": "TD90544R297",
+      "dpi": 300,
+      "seconds": 1.421,
+      "confidence": 0.9467,
+      "lines": 73,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T412",
+        "T412400R01",
+        "TD90544R297"
+      ]
+    },
+    {
+      "image": "T305182R14-000_（1页-0版）.pdf",
+      "gt": "T305182R14",
+      "dpi": 150,
+      "seconds": 1.199,
+      "confidence": 0.9472,
+      "lines": 74,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T0",
+        "T1184",
+        "T131",
+        "T305182R04",
+        "T305182R14"
+      ]
+    },
+    {
+      "image": "T305182R14-000_（1页-0版）.pdf",
+      "gt": "T305182R14",
+      "dpi": 200,
+      "seconds": 1.08,
+      "confidence": 0.9417,
+      "lines": 68,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T131",
+        "T305182R04",
+        "T305182R14"
+      ]
+    },
+    {
+      "image": "T305182R14-000_（1页-0版）.pdf",
+      "gt": "T305182R14",
+      "dpi": 300,
+      "seconds": 1.019,
+      "confidence": 0.9267,
+      "lines": 70,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T131",
+        "T305182R0",
+        "T305182R14"
+      ]
+    },
+    {
+      "image": "TD90520R327-000_1页-0版.pdf",
+      "gt": "TD90520R327",
+      "dpi": 150,
+      "seconds": 1.158,
+      "confidence": 0.947,
+      "lines": 61,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T95633",
+        "TD90520R327"
+      ]
+    },
+    {
+      "image": "TD90520R327-000_1页-0版.pdf",
+      "gt": "TD90520R327",
+      "dpi": 200,
+      "seconds": 1.001,
+      "confidence": 0.9475,
+      "lines": 62,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T95633",
+        "TD90520R327"
+      ]
+    },
+    {
+      "image": "TD90520R327-000_1页-0版.pdf",
+      "gt": "TD90520R327",
+      "dpi": 300,
+      "seconds": 1.04,
+      "confidence": 0.9393,
+      "lines": 67,
+      "exact": true,
+      "fuzzy": true,
+      "candidates": [
+        "T95633",
+        "TD90520R327"
+      ]
+    }
+  ],
+  "summary": {
+    "150": {
+      "avg_seconds": 1.209,
+      "min_seconds": 1.153,
+      "max_seconds": 1.379,
+      "avg_confidence": 0.9539,
+      "exact_rate": 1.0,
+      "fuzzy_rate": 1.0,
+      "avg_lines": 69.7
+    },
+    "200": {
+      "avg_seconds": 1.197,
+      "min_seconds": 0.859,
+      "max_seconds": 1.653,
+      "avg_confidence": 0.9522,
+      "exact_rate": 1.0,
+      "fuzzy_rate": 1.0,
+      "avg_lines": 71.2
+    },
+    "300": {
+      "avg_seconds": 1.259,
+      "min_seconds": 0.976,
+      "max_seconds": 1.745,
+      "avg_confidence": 0.9452,
+      "exact_rate": 1.0,
+      "fuzzy_rate": 1.0,
+      "avg_lines": 72.8
+    }
+  }
+}

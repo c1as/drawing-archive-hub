@@ -84,3 +84,17 @@ python -m mod_ingest.cli verify <目录>           :: 模块独立验证
 本仓库只发布源码、文档、Web UI 与 CI 工作流。OCR 离线运行资源（嵌入式 Python 3.11、59 个 wheel、PaddleOCR det/rec/cls 模型，合计约 1.3G，含多个 >100MB 单文件）超过 GitHub 单文件 100MB 限制，**未入库**；Windows 目标机请在本地依次运行 `DrawingArchiveHub\ocr-service\下载运行时.bat` 与 `一键安装.bat` 生成。
 
 CI 工作流位于 `.github/workflows/ci.yml`：push / PR 到 `main` 时自动执行 Python 3.11 依赖安装、57 项 pytest、契约基线校验，以及 WebUI 内联 JS 的 `node --check` 语法检查。
+
+## 七、OCR 离线资源的 GitHub 分发（启动器下载更新）
+
+`runtime/`（约 880M）不入库也不上 Release：由 `下载运行时.bat` 从 python.org 在线组装 + `一键安装.bat` 离线装 wheel 得到。真正需要托管的只有两块，已支持从 GitHub Release 拉取：
+
+- `wheels/`（61 个 win_amd64 wheel，打包后约 317M）→ `ocr-wheels.zip`
+- `models/`（PaddleOCR det/rec/cls，打包后约 14M）→ `ocr-models.zip`
+
+两种发布方式：
+
+1. **CI 自动构建（推荐）**：GitHub Actions 页面手动运行 `Build OCR offline resources` 工作流（`.github/workflows/build-ocr-resources.yml`），自动从 python.org / PyPI / PaddleOCR 官方源重建资源，打包生成 `manifest.json`（含 SHA256）并上传到 Release tag `ocr-resources`。
+2. **本地上传**：`python ocr-service/pack_resources.py` 生成 `release_out/`（含 manifest），再用 `gh release create ocr-resources release_out/*` 上传。
+
+启动器侧已有配套实现：`launcher/update_sources.py` 的 `GitHubSource` 按 Release 附件 + `manifest.json` 解析下载地址与 SHA256，`launcher/downloader.py` 提供断点续传与校验。Release 单附件上限 2GB，公开仓库匿名可下载。

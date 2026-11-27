@@ -1,0 +1,65 @@
+name: Build OCR offline resources
+
+# 手动触发：从官方源重建 OCR 离线资源（wheels / PaddleOCR 模型 / python-embed 镜像），
+# 打包并上传到 GitHub Release（tag: ocr-resources），供启动器下载更新功能使用。
+# 产物经 ocr-service/pack_resources.py 打包并生成 manifest.json（含 SHA256）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ocr-resources
+  PYVER: 3.11.9
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download win_amd64 wheels
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip download -r ocr-service/requirements-all.txt -d dist_out/wheels --only-binary=:all:
+
+      - name: Download python-embed runtime
+        run: Invoke-WebRequest "https://www.python.org/ftp/python/$env:PYVER/python-$env:PYVER-embed-amd64.zip" -OutFile dist_out/python-$env:PYVER-embed-amd64.zip
+
+      - name: Download PaddleOCR models (det / rec / cls)
+        run: |
+          $urls = @{
+            "ch_PP-OCRv4_det_infer.tar"        = "https://paddleocr.bj.bcebos.com/PP-OCRv4/chinese/ch_PP-OCRv4_det_infer.tar"
+            "ch_PP-OCRv4_rec_infer.tar"        = "https://paddleocr.bj.bcebos.com/PP-OCRv4/chinese/ch_PP-OCRv4_rec_infer.tar"
+            "ch_ppocr_mobile_v2.0_cls_infer.tar" = "https://paddle.bj.bcebos.com/dygraph_v2.0/ch/ch_ppocr_mobile_v2.0_cls_infer.tar"
+          }
+          foreach ($k in $urls.Keys) {
+            Invoke-WebRequest $urls[$k] -OutFile "dist_out/$k"
+          }
+          foreach ($t in Get-ChildItem dist_out -Filter *.tar) {
+            tar -xf $t.FullName -C dist_out
+          }
+
+      - name: Pack and generate manifest
+        run: python ocr-service/pack_resources.py --from-ci dist_out --out release_out --tag $env:RELEASE_TAG --repo "${{ github.repository }}"
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: OCR 离线资源
+          body: |
+            OCR 离线资源（CI 自动构建）：
+            - `ocr-wheels.zip` — win_amd64 离线 wheel 包，配合 `一键安装.bat` 使用
+            - `ocr-models.zip` — PaddleOCR det/rec/cls 三件套
+            - `python-*.zip` — python-embed 镜像（python.org 直连慢时备用）
+            校验信息见 `manifest.json`（SHA256）。
+          files: release_out/*
+          fail_on_unmatched_files: true

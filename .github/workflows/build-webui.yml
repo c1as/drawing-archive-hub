@@ -1,0 +1,77 @@
+name: Build WebUI
+
+# 打包 Web 工作台（V4 界面 + OCR 服务源码/脚本）并发布到独立 Release（tag: webui），
+# 供启动器「下载与更新」自动发现。
+# 不含 OCR 离线资源（runtime/wheels/models，约 1.3G）——那部分走 ocr-resources Release。
+# manifest.json 字段与 launcher/update_sources.py 的 GitHubSource 严格对齐。
+# 触发：手动 workflow_dispatch，或推送 v* tag。
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify WebUI structure and inline JS
+        run: |
+          python scripts/verify_webui.py "图纸识别归档中枢-WebUI-V4.html" /tmp/webui_inline.js
+          node --check /tmp/webui_inline.js
+
+      - name: Verify served copy is V4
+        # 服务首页需与独立单文件同为 V4，启动器环境检查以此判定
+        run: python scripts/verify_webui.py "DrawingArchiveHub/ocr-service/界面.html" /tmp/served_inline.js
+
+      - name: Package update zip + manifest.json
+        # zip 内路径相对项目根；启动器 apply_update 的 PROTECTED 会保护 data/runtime/models/wheels
+        run: >-
+          python scripts/make_update_package.py
+          --out release_out --zip webui.zip
+          --version "${{ github.ref_name }}"
+          --notes "Web 工作台 V4：界面 + OCR 服务源码（不含离线资源）"
+          --exclude "*__pycache__*" "*.pyc" "*.log"
+          --src "图纸识别归档中枢-WebUI-V4.html" "图纸识别归档中枢-WebUI-V4.html"
+          --src "DrawingArchiveHub/ocr-service/界面.html" "ocr-service/界面.html"
+          --src "DrawingArchiveHub/ocr-service/app" "ocr-service/app"
+          --src "DrawingArchiveHub/ocr-service/run.py" "ocr-service/run.py"
+          --src "DrawingArchiveHub/ocr-service/requirements.txt" "ocr-service/requirements.txt"
+          --src "DrawingArchiveHub/ocr-service/requirements-all.txt" "ocr-service/requirements-all.txt"
+          --src "DrawingArchiveHub/ocr-service/settings.example.env" "ocr-service/settings.example.env"
+          --src "DrawingArchiveHub/ocr-service/使用说明.txt" "ocr-service/使用说明.txt"
+          --src "DrawingArchiveHub/ocr-service/一键安装.bat" "ocr-service/一键安装.bat"
+          --src "DrawingArchiveHub/ocr-service/一键自检.bat" "ocr-service/一键自检.bat"
+          --src "DrawingArchiveHub/ocr-service/启动服务.bat" "ocr-service/启动服务.bat"
+          --src "DrawingArchiveHub/ocr-service/环境诊断.bat" "ocr-service/环境诊断.bat"
+          --src "DrawingArchiveHub/ocr-service/下载运行时.bat" "ocr-service/下载运行时.bat"
+          --src "DrawingArchiveHub/ocr-service/python.bat" "ocr-service/python.bat"
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: webui
+          name: Web 工作台 · 最新
+          body: |
+            Web 工作台自更新包（CI 自动构建）：
+            - `webui.zip` — V4 界面 + OCR 服务源码/脚本（不含 runtime/wheels/models）
+            - `manifest.json` — 版本、SHA256、大小
+
+            启动器配置：更新源=GitHub Releases，仓库=c1as/drawing-archive-hub，Tag=webui。
+            下载后在「下载与更新」点「应用更新」，重启 OCR 服务生效。
+            离线资源缺失时另从 ocr-resources Release 获取。
+          files: |
+            release_out/webui.zip
+            release_out/manifest.json
+          overwrite_files: true
+          fail_on_unmatched_files: true

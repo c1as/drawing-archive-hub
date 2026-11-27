@@ -30,6 +30,8 @@ DrawingArchiveHub/launcher/_port_test_data/
 DrawingArchiveHub/launcher/*.exe
 DrawingArchiveHub/launcher/_exe_smoke.txt
 DrawingArchiveHub/launcher/_port_test_service.log
+DrawingArchiveHub/launcher/launcher_runtime.json
+DrawingArchiveHub/launcher/service*.log
 
 # ===== 运行数据 / 日志 =====
 DrawingArchiveHub/data/*

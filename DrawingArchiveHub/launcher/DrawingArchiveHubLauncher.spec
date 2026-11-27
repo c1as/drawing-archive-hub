@@ -1,11 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
+from pathlib import Path
 
+_launcher_dir = Path(SPECPATH)
+_assets = _launcher_dir / 'assets'
 
 a = Analysis(
-    ['launcher.py'],
-    pathex=[],
+    [str(_launcher_dir / 'launcher.py')],
+    pathex=[str(_launcher_dir)],
     binaries=[],
-    datas=[],
+    datas=[
+        (str(_assets / 'launcher_icon.ico'), 'assets'),
+        (str(_assets / 'launcher_icon_512.png'), 'assets'),
+    ],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
@@ -35,4 +41,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=str(_assets / 'launcher_icon.ico'),
 )

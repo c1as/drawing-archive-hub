@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import sys
 import threading
 import time
 import webbrowser
@@ -21,6 +22,17 @@ import launcher_core as core
 from ui_widgets import RoundedFrame, RoundedButton, round_rect
 
 APP_DIR = core.APP_DIR
+
+
+def _resource_path(relative: str) -> Path:
+    """兼容源码运行与 PyInstaller onefile 的临时解包目录。"""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base / relative
+
+
+ICON_PATH = _resource_path("assets/launcher_icon.ico")
+ICON_PNG_PATH = _resource_path("assets/launcher_icon_512.png")
+
 BG = "#f4f6fa"
 SURFACE = "#ffffff"
 INK = "#0f172a"
@@ -66,9 +78,13 @@ def make_tray(app: "LauncherApp"):
         from PIL import Image
     except ImportError:
         return None
+    try:
+        tray_image = Image.open(ICON_PNG_PATH).convert("RGBA")
+    except (OSError, ValueError):
+        tray_image = Image.new("RGB", (64, 64), BRAND)
     icon = pystray.Icon(
         "drawing_archive_hub",
-        Image.new("RGB", (64, 64), BRAND),
+        tray_image,
         "图纸识别归档中枢",
         menu=pystray.Menu(
             pystray.MenuItem("显示窗口", lambda: app.after(0, app.show_window)),
@@ -86,6 +102,10 @@ class LauncherApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title("图纸识别归档中枢 · 控制台")
+        try:
+            self.iconbitmap(str(ICON_PATH))
+        except (tk.TclError, OSError):
+            pass
         self.geometry("1120x760")
         self.minsize(1020, 680)
         self.configure(bg=BG)
@@ -386,9 +406,10 @@ class LauncherApp(tk.Tk):
         card1, body1 = self._card(page, "快捷操作", "常用动作")
         card1.pack(fill="x")
         actions = [
-            ("启动服务", lambda: self.run_async(self.start), "primary"),
+            ("启动工作台", lambda: self.run_async(self.workbench), "primary"),
             ("停止服务", lambda: self.run_async(self.stop), "ghost"),
             ("重启服务", lambda: self.run_async(self.restart), "ghost"),
+            ("仅启动服务", lambda: self.run_async(self.start), "ghost"),
             ("打开界面", self.open_ui, "ghost"),
             ("环境检查", lambda: self.run_async(self.check_env), "ghost"),
         ]
@@ -431,13 +452,21 @@ class LauncherApp(tk.Tk):
                  fg=WARN, bg=SURFACE, font=FONT_SMALL, wraplength=380,
                  justify="left").pack(anchor="w", pady=(8, 0))
 
-        card2, body2 = self._card(top, "服务操作", "启动后轮询 /health 判就绪")
+        card2, body2 = self._card(top, "服务操作", "主入口：一键工作台（起服务 + 开界面）")
         card2.pack(side="right", fill="both", expand=True, padx=(8, 0))
+        main_action = tk.Frame(body2, bg=SURFACE)
+        main_action.pack(fill="x", pady=(2, 6))
+        self._button(main_action, "启动工作台",
+                     lambda: self.run_async(self.workbench), "primary").pack(side="left")
+        tk.Label(main_action, text="起服务 + 打开 Web UI", bg=SURFACE, fg=FAINT,
+                 font=FONT_SMALL).pack(side="left", padx=(8, 0))
+        sub_actions = tk.Frame(body2, bg=SURFACE)
+        sub_actions.pack(fill="x")
         for index, (text, command) in enumerate((
             ("启动", self.start), ("停止", self.stop), ("重启", self.restart),
             ("打开界面", self.open_ui), ("查看服务日志", self.open_service_log),
         )):
-            self._button(body2, text, lambda c=command: self.run_async(c) if c in (
+            self._button(sub_actions, text, lambda c=command: self.run_async(c) if c in (
                 self.start, self.stop, self.restart) else c(), "ghost").grid(
                 row=index // 3, column=index % 3, sticky="w", padx=(0, 6), pady=4)
 
@@ -655,6 +684,20 @@ class LauncherApp(tk.Tk):
         self._button(body1, "打开配置目录", lambda: core.open_path(APP_DIR), "ghost").pack(anchor="w", pady=(4, 0))
         self._button(body1, "保存当前配置", self.save_config, "ghost").pack(anchor="w", pady=(4, 0))
 
+        card_boot, body_boot = self._card(left, "启动方式", "启动器为主，bat 脚本为备份")
+        card_boot.pack(fill="x", pady=(12, 0))
+        boot_paths = core.web_ui_paths(self.cfg)
+        version = core.web_ui_version(boot_paths["served"])
+        tk.Label(body_boot, text=(
+            f"主入口：本启动器「启动工作台」→ 服务 + Web UI V{version}\n"
+            "备份方式：ocr-service 目录下的 bat 脚本（启动服务 / 一键自检 / 一键安装）\n"
+            "独立界面：项目根目录的 WebUI-V4.html，可直接双击查看"
+        ), bg=SURFACE, fg=INK2, font=FONT_SMALL, justify="left",
+            anchor="w", wraplength=380).pack(anchor="w")
+        self._button(body_boot, "打开备份脚本目录",
+                     lambda: core.open_path(boot_paths["backup_scripts"]),
+                     "ghost").pack(anchor="w", pady=(6, 0))
+
         card2, body2 = self._card(left, "安全边界", "监听地址与防火墙")
         card2.pack(fill="x", pady=(12, 0))
         tk.Label(body2, text=(
@@ -817,6 +860,22 @@ class LauncherApp(tk.Tk):
     def start(self) -> None:
         self.cfg = self.collect_config()
         self.proc = core.start_service(self.cfg, self.proc, self.emit)
+        self.after(0, self.refresh_stats)
+        if bool(self.cfg.get("auto_open", True)):
+            self.after(0, self.open_ui)
+
+    def workbench(self) -> None:
+        """主入口：启动服务并打开 V4 Web 工作台；服务已在跑则只打开界面。"""
+        self.cfg = self.collect_config()
+        port = int(self.cfg.get("port", 8811))
+        if core.fetch_health(port, 2):
+            self.emit(f"[工作台] 服务已在 {port} 端口运行，直接打开界面。")
+        else:
+            self.proc = core.start_service(self.cfg, self.proc, self.emit)
+        paths = core.web_ui_paths(self.cfg)
+        version = core.web_ui_version(paths["served"])
+        self.emit(f"[工作台] Web UI V{version} · http://127.0.0.1:{port}/")
+        self.after(0, self.open_ui)
         self.after(0, self.refresh_stats)
 
     def stop(self) -> None:

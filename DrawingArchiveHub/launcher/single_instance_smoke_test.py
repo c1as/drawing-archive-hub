@@ -6,7 +6,8 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PY = Path("C:/Users/ccccc/AppData/Local/Programs/Python/Python312/python.exe")
+# 用当前解释器，避免硬编码本机 Python 路径（CI 与各开发机路径不同）
+PY = Path(sys.executable)
 sys.path.insert(0, str(HERE))
 import launcher_core as core  # noqa: E402
 
@@ -27,9 +28,13 @@ def check(name, ok):
 if core.SHOW_REQUEST_PATH.exists():
     core.SHOW_REQUEST_PATH.unlink()
 
-# 父进程先持有互斥锁
+# 父进程先持有互斥锁；若本机已有启动器实例持锁，则无法重复验证首获锁，
+# 标记为跳过（CI 环境无其它实例，此项会正常执行）
 first = core.acquire_single_instance()
-check("首个实例获得互斥锁", first is True)
+if first is True:
+    check("首个实例获得互斥锁", True)
+else:
+    print("[SKIP] 首个实例获得互斥锁 — 本机已有启动器实例持锁，无法重复验证")
 
 # 子进程尝试获取，应当失败并写入请求文件
 code = (

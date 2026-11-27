@@ -45,18 +45,45 @@ jobs:
         run: python -m arch_contracts.verify
 
   webui-check:
-    name: WebUI static check
+    name: WebUI 静态校验
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract inline JS and run node --check
+      - name: Verify HTML structure, DOM ids, and extract inline JS
+        run: python scripts/verify_webui.py "图纸识别归档中枢-WebUI-V4.html" /tmp/webui_inline.js
+
+      - name: Check inline JavaScript syntax
+        run: node --check /tmp/webui_inline.js
+
+  launcher-smoke:
+    name: 启动器逻辑冒烟 · Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: DrawingArchiveHub/launcher
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # tkinter 仅用于 GUI 显示，本 job 只跑纯逻辑 smoke；用 3.11 与主测试一致
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile all launcher sources
+        run: python -m compileall -q .
+
+      - name: Downloader + update sources smoke
         run: |
-          python - <<'PY'
-          import re, pathlib
-          html = pathlib.Path("图纸识别归档中枢-WebUI-V4.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b[^>]*>(.*?)</script>", html, re.S | re.I)
-          pathlib.Path("/tmp/webui_inline.js").write_text("\n".join(scripts), encoding="utf-8")
-          PY
-          node --check /tmp/webui_inline.js
+          python download_smoke_test.py
+          python update_source_smoke_test.py
+
+      - name: Maintenance smoke
+        run: python maintenance_smoke_test.py
+
+      - name: Single-instance smoke
+        # CI 无其它启动器实例持锁，首获锁一项会正常执行
+        run: python single_instance_smoke_test.py

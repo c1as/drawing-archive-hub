@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -275,6 +276,27 @@ def stop_service(cfg: dict, proc=None, on_log: Callable[[str], None] = lambda _m
     return None
 
 
+# ---------- Web UI ----------
+def web_ui_version(path: Path) -> str:
+    """读取界面 HTML 标题里的版本号，读不到返回 unknown。"""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")[:4000]
+    except OSError:
+        return "unknown"
+    match = re.search(r"<title>[^<]*V(\d+(?:\.\d+)?)", text, re.I)
+    return match.group(1) if match else "unknown"
+
+
+def web_ui_paths(cfg: dict) -> dict:
+    """主 Web UI（服务首页）与独立 V4 单文件的位置。"""
+    base = Path(cfg["base_dir"])
+    return {
+        "served": base / "ocr-service" / "界面.html",
+        "standalone": base.parent / "图纸识别归档中枢-WebUI-V4.html",
+        "backup_scripts": base / "ocr-service",
+    }
+
+
 # ---------- 环境检查 / 诊断 ----------
 def environment_checks(cfg: dict) -> list[dict]:
     base = Path(cfg["base_dir"])
@@ -288,7 +310,11 @@ def environment_checks(cfg: dict) -> list[dict]:
     add("服务端目录", service_dir.is_dir(), str(service_dir))
     add("内嵌 Python", py_exe.is_file(), str(py_exe))
     add("服务入口 run.py", (service_dir / "run.py").is_file(), str(service_dir / "run.py"))
-    add("界面文件", (service_dir / "界面.html").is_file(), str(service_dir / "界面.html"))
+    ui_path = service_dir / "界面.html"
+    ui_ok = ui_path.is_file()
+    ui_ver = web_ui_version(ui_path) if ui_ok else "-"
+    add("Web UI 首页", ui_ok and ui_ver == "4.0",
+        f"{ui_path} · V{ui_ver}" if ui_ok else str(ui_path))
     wheels = len(list((service_dir / "wheels").glob("*.whl"))) if (service_dir / "wheels").is_dir() else 0
     add("离线 wheels", wheels > 0, f"{wheels} 个")
     add("模型目录", (service_dir / "models").is_dir(), str(service_dir / "models"))

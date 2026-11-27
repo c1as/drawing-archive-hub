@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="图纸识别归档中枢启动器图标">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect x="18" y="18" width="476" height="476" rx="120"/>
+    </clipPath>
+    <clipPath id="sheet">
+      <rect x="125" y="100" width="272" height="312" rx="18"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect x="18" y="18" width="476" height="476" rx="120" fill="url(#bg)"/>
+    <rect x="22" y="22" width="468" height="468" rx="116" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="4"/>
+  </g>
+
+  <!-- 图纸与折角 -->
+  <rect x="125" y="110" width="272" height="312" rx="18" fill="#0f172a" opacity="0.18"/>
+  <rect x="125" y="100" width="272" height="312" rx="18" fill="#ffffff"/>
+  <path d="M344 100 H397 V153 Z" fill="#bfdbfe"/>
+  <path d="M344 100 L397 153" fill="none" stroke="#93c5fd" stroke-width="4"/>
+
+  <!-- 图纸网格与示意文字 -->
+  <g clip-path="url(#sheet)" opacity="0.95">
+    <g stroke="#dbeafe" stroke-width="2">
+      <path d="M168 158 V396 M212 158 V396 M256 158 V396 M300 158 V396 M344 158 V396"/>
+      <path d="M137 190 H386 M137 232 H386 M137 274 H386 M137 316 H386 M137 358 H386"/>
+    </g>
+    <g fill="#94a3b8">
+      <rect x="148" y="184" width="98" height="10" rx="5"/>
+      <rect x="148" y="226" width="76" height="10" rx="5"/>
+      <rect x="148" y="268" width="88" height="10" rx="5"/>
+    </g>
+  </g>
+
+  <!-- 放大镜：识别 -->
+  <line x1="281" y1="281" x2="408" y2="408" stroke="#ffffff" stroke-width="36" stroke-linecap="round"/>
+  <line x1="281" y1="281" x2="408" y2="408" stroke="#2563eb" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="259" cy="264" r="82" fill="#ffffff" stroke="#2563eb" stroke-width="24"/>
+
+  <!-- 识别完成勾 -->
+  <path d="M227 267 L247 288 L295 239" fill="none" stroke="#059669" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

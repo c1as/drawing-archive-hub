@@ -1,0 +1,71 @@
+name: Build Launcher
+
+# 打包 Windows 启动器并发布到独立 Release（tag: launcher），供启动器「下载与更新」自动发现。
+# manifest.json 字段与 launcher/update_sources.py 的 GitHubSource 严格对齐：
+#   tag / version / file / sha256 / size / notes；发布附件名须与 manifest.file 一致。
+# 触发：手动 workflow_dispatch，或推送 v* tag。
+# 说明：GUI 视觉验收无法在无显示器的 CI 完成，仅做编译 + exe 冒烟（--smoke）。
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller pystray pillow
+
+      - name: Verify sources compile
+        working-directory: DrawingArchiveHub/launcher
+        run: python -m compileall -q .
+
+      - name: Build with PyInstaller
+        working-directory: DrawingArchiveHub/launcher
+        run: pyinstaller --noconfirm --clean DrawingArchiveHubLauncher.spec
+
+      - name: Smoke test built exe
+        working-directory: DrawingArchiveHub/launcher
+        # --smoke 只验证打包产物能定位 base 与启动参数，不启动 GUI
+        run: .\dist\DrawingArchiveHubLauncher\DrawingArchiveHubLauncher.exe --smoke
+
+      - name: Package update zip + manifest.json
+        # 启动器 apply_update() 只接受 zip；解压后覆盖到项目根，PROTECTED 保护 data/runtime/models/wheels
+        run: >-
+          python scripts/make_update_package.py
+          --out release_out --zip launcher.zip
+          --version "${{ github.ref_name }}"
+          --notes "启动器 exe（CI 构建），下载后在启动器内点『应用更新』"
+          --src DrawingArchiveHub/launcher/dist/DrawingArchiveHubLauncher/DrawingArchiveHubLauncher.exe launcher/DrawingArchiveHubLauncher.exe
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: launcher
+          name: 启动器 · 最新
+          body: |
+            启动器自更新包（CI 自动构建）：
+            - `launcher.zip` — 含 `launcher/DrawingArchiveHubLauncher.exe`
+            - `manifest.json` — 版本、SHA256、大小（启动器 GitHubSource 自动读取）
+
+            启动器配置：更新源=GitHub Releases，仓库=c1as/drawing-archive-hub，Tag=launcher。
+            下载后在「下载与更新」点「应用更新」，重启启动器生效。
+          files: |
+            release_out/launcher.zip
+            release_out/manifest.json
+          overwrite_files: true
+          fail_on_unmatched_files: true

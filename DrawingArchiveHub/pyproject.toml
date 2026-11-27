@@ -8,10 +8,14 @@ dependencies = [
     "fastapi>=0.100",
     "uvicorn>=0.20",
     "httpx>=0.24",
+    "python-multipart>=0.0.9",
+    "pillow>=10.0",
+    "numpy>=1.26",
+    "pypdfium2>=5.0",
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=7.0", "pillow>=10.0"]
+test = ["pytest>=7.0"]
 
 [build-system]
 requires = ["setuptools>=68"]

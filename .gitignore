@@ -32,7 +32,7 @@ DrawingArchiveHub/launcher/_exe_smoke.txt
 DrawingArchiveHub/launcher/_port_test_service.log
 
 # ===== 运行数据 / 日志 =====
-DrawingArchiveHub/data/
+DrawingArchiveHub/data/*
 # 料号参考库是测试与运行必需的静态数据，不随上面规则排除
 !DrawingArchiveHub/data/reference/
 *.db
